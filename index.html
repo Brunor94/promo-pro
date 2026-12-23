@@ -1,1471 +1,707 @@
 <!DOCTYPE html>
 <html lang="pt-PT">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Pé Direito — Acertar a Sapatilha Nova</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100dvh;
-      overflow: hidden;
-      background-color: #0f172a;
-      color: #f8fafc;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      overscroll-behavior: none;
-    }
-    /* Estrutura nativa de ponta a ponta em telemóvel, centrada em ecrãs largos */
-    #appShell {
-      width: 100%;
-      max-width: 500px;
-      height: 100dvh;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      background-color: #0f172a;
-      padding-top: env(safe-area-inset-top);
-      padding-bottom: env(safe-area-inset-bottom);
-    }
-    #stageWrap {
-      flex: 1 1 0;
-      min-height: 210px;
-      position: relative;
-      overflow: hidden;
-      background-color: #020617;
-      user-select: none;
-    }
-    #stageCanvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      touch-action: none;
-    }
-    #bottomPanel {
-      flex: 0 0 auto;
-      max-height: 46dvh;
-      overflow-y: auto;
-      background-color: #1e293b;
-      border-top: 1px solid #334155;
-    }
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
-    }
-    /* Slider compacto */
-    input[type="range"].clean-range {
-      -webkit-appearance: none;
-      appearance: none;
-      height: 6px;
-      border-radius: 999px;
-      background: #334155;
-      outline: none;
-    }
-    input[type="range"].clean-range::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: #22c55e;
-      border: 2px solid #ffffff;
-      cursor: pointer;
-    }
-    @keyframes pulseSoft {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.65; }
-    }
-    .screw-pulse {
-      animation: pulseSoft 1.3s ease-in-out infinite;
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>PassoCerto — Acertar a Sapatilha Nova</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; padding:0; width:100%; height:100dvh; overflow:hidden; background:#0f172a; color:#f8fafc;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overscroll-behavior:none; }
+  .hidden { display:none !important; }
+  #btnFreeze { position:absolute; z-index:10; right:8px; bottom:44px; }
+  #appShell { width:100%; max-width:500px; height:100dvh; margin:0 auto; display:flex; flex-direction:column; overflow:hidden;
+    padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom); }
+  #stageWrap { flex:1 1 0; min-height:210px; position:relative; overflow:hidden; background:#020617; user-select:none; -webkit-user-select:none; }
+  #stageCanvas { position:absolute; inset:0; display:block; width:100%; height:100%; touch-action:none; }
+  #camVideo { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+  #bottomPanel { flex:0 0 auto; max-height:46dvh; overflow-y:auto; background:#1e293b; border-top:1px solid #334155; }
+  .tabular-nums { font-variant-numeric: tabular-nums; }
+  input[type="range"].clean-range { -webkit-appearance:none; appearance:none; height:6px; border-radius:999px; background:#334155; }
+  input[type="range"].clean-range::-webkit-slider-thumb { -webkit-appearance:none; width:20px; height:20px; border-radius:50%; background:#22c55e; border:2px solid #fff; }
+  @keyframes pulseSoft { 50% { opacity:.65; } }
+  .screw-pulse { animation: pulseSoft 1.3s ease-in-out infinite; }
+  /* Modo claro */
+  html { color-scheme:dark; }
+  html.light { color-scheme:light; }
+  html.light body { background:#f8fafc; color:#0f172a; }
+  html.light #stageWrap { background:#eef2f7; }
+  html.light #bottomPanel { background:#e2e8f0; border-color:#cbd5e1; }
+  html.light .bg-slate-900 { background-color:#fff; }
+  html.light .bg-slate-950 { background-color:#f1f5f9; }
+  html.light .bg-slate-950\/85 { background-color:rgba(255,255,255,.92); }
+  html.light .bg-slate-800 { background-color:#e2e8f0; }
+  html.light .border-slate-800 { border-color:#e2e8f0; }
+  html.light .border-slate-700 { border-color:#cbd5e1; }
+  html.light .border-slate-600 { border-color:#94a3b8; }
+  html.light .text-white { color:#0f172a; }
+  html.light .text-slate-100 { color:#0f172a; }
+  html.light .text-slate-200 { color:#1e293b; }
+  html.light .text-slate-300 { color:#334155; }
+  html.light .text-slate-400 { color:#475569; }
+  html.light .text-sky-300 { color:#0369a1; }
+  html.light .text-sky-400 { color:#0369a1; }
+  html.light .text-purple-400 { color:#7e22ce; }
+  html.light .text-emerald-300 { color:#047857; }
+  html.light .text-emerald-400 { color:#047857; }
+  html.light .text-amber-300 { color:#92400e; }
+  html.light .text-amber-400 { color:#92400e; }
+</style>
 </head>
 <body>
-  <div id="appShell">
+<div id="appShell">
 
-    <!-- FAIXA DISCRETA E FECHÁVEL SE O TELEMÓVEL ESTIVER DEITADO -->
-    <div id="landscapeBanner" class="hidden shrink-0 bg-amber-400 text-slate-950 px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-extrabold">
-      <span>📱 Vira o telemóvel ao alto para veres melhor o tubo da perna.</span>
-      <button id="btnDismissLandscape" type="button" class="px-2 py-0.5 rounded bg-slate-950/15 hover:bg-slate-950/25 font-black">✕</button>
-    </div>
-
-    <!-- 1. CABEÇALHO COMPACTO (~44px) -->
-    <header class="shrink-0 h-[44px] px-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-1.5 min-w-0">
-        <span class="text-lg leading-none">👟</span>
-        <span class="text-sm font-black tracking-tight text-white truncate">Pé Direito</span>
-      </div>
-
-      <div class="flex items-center gap-1.5 shrink-0">
-        <!-- Alternar Treino / Câmara -->
-        <div class="flex items-center bg-slate-950 p-0.5 rounded-full border border-slate-700">
-          <button id="btnModeTrain" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-black transition">
-            Treino
-          </button>
-          <button id="btnModeCam" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-black transition">
-            Câmara
-          </button>
-        </div>
-
-        <!-- Botão Som -->
-        <button id="btnAudio" type="button" aria-label="Som e Voz"
-          class="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-sm active:scale-95 transition">
-          🔊
-        </button>
-      </div>
-    </header>
-
-    <!-- 2. BARRA DE 4 PASSOS (~36px) -->
-    <nav class="shrink-0 h-[36px] px-2 bg-slate-900/95 border-b border-slate-800 grid grid-cols-4 gap-1 items-center" aria-label="Passos">
-      <button data-step="1" type="button" class="step-tab h-[26px] rounded-lg text-[11px] font-extrabold whitespace-nowrap truncate transition">1. Telemóvel</button>
-      <button data-step="2" type="button" class="step-tab h-[26px] rounded-lg text-[11px] font-extrabold whitespace-nowrap truncate transition">2. Antiga</button>
-      <button data-step="3" type="button" class="step-tab h-[26px] rounded-lg text-[11px] font-extrabold whitespace-nowrap truncate transition">3. Nova</button>
-      <button data-step="4" type="button" class="step-tab h-[26px] rounded-lg text-[11px] font-extrabold whitespace-nowrap truncate transition">4. Acabar</button>
-    </nav>
-
-    <!-- Vídeo oculto para Câmara Real -->
-    <video id="camVideo" autoplay playsinline muted class="hidden"></video>
-
-    <!-- 3. PALCO PRINCIPAL (flex: 1 1 0) -->
-    <main id="stageWrap">
-      <canvas id="stageCanvas"></canvas>
-
-      <!-- Faixa de estado gigante no topo do palco (Passo 3) -->
-      <div id="stageStatusBanner" class="hidden absolute top-2 left-2 right-2 z-10 pointer-events-none flex justify-center">
-        <div id="stageStatusBox" class="px-3.5 py-1.5 rounded-xl text-center text-xs sm:text-sm font-black shadow-lg border backdrop-blur">
-          🟢 ESTÁ CERTINHO!
-        </div>
-      </div>
-
-      <!-- Mensagem discreta no palco (Passos 2 e 3) -->
-      <div id="stageTip" class="hidden absolute bottom-2 left-1/2 -translate-x-1/2 z-10 pointer-events-none max-w-[94%]">
-        <div class="px-3 py-1 rounded-full bg-slate-950/85 border border-slate-700 text-[11px] font-bold text-slate-100 whitespace-nowrap truncate shadow">
-          Põe <span class="text-sky-400 font-black">CIMA</span> e <span class="text-purple-400 font-black">BAIXO</span> em cima do tubo reto da perna
-        </div>
-      </div>
-
-      <!-- Toast de avisos -->
-      <div id="toastWrap" class="absolute top-12 left-1/2 -translate-x-1/2 z-20 w-[90%] pointer-events-none flex flex-col items-center gap-1"></div>
-    </main>
-
-    <!-- 4. PAINEL INFERIOR COMPACTO -->
-    <section id="bottomPanel" class="px-3 py-2.5">
-
-      <!-- ==================== PASSO 1: TELEMÓVEL ==================== -->
-      <div id="panelStep1" class="space-y-2">
-        <!-- Controlo de treino (Modo Treino) -->
-        <div id="s1TrainControls" class="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5">
-          <span class="text-[11px] font-extrabold text-amber-400 shrink-0">Treino:</span>
-          <input id="sliderTilt" type="range" min="-15" max="15" step="0.5" value="0" class="clean-range flex-1" />
-          <button id="btnAutoStraight" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/50 text-[11px] font-black text-emerald-300 active:scale-95 transition shrink-0">
-            Endireitar
-          </button>
-        </div>
-
-        <!-- Diagnóstico e ativação do sensor real (Modo Câmara) -->
-        <div id="s1SensorControls" class="hidden space-y-1.5">
-          <div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5">
-            <span id="sensorBadge" class="text-[11px] font-extrabold text-sky-300 truncate">📱 Sensor desligado</span>
-            <button id="btnRequestSensor" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 text-[11px] font-black active:scale-95 transition">
-              Ativar sensor
-            </button>
-          </div>
-          <!-- Aviso se o browser bloquear o sensor após 2s -->
-          <div id="sensorBlockedBox" class="hidden flex items-center justify-between gap-2 bg-amber-400/15 border border-amber-400/50 rounded-xl px-2.5 py-1.5">
-            <span class="text-[11px] font-extrabold text-amber-300 leading-tight">O browser bloqueou o sensor aqui</span>
-            <button id="btnContinueNoSensor" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-[11px] font-black active:scale-95 transition">
-              Continuar sem sensor
-            </button>
-          </div>
-        </div>
-
-        <!-- Direção da ponta da sapatilha -->
-        <div class="space-y-1">
-          <p class="text-[11px] font-bold text-slate-300 text-center">Para que lado aponta a ponta da sapatilha?</p>
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btnToeLeft" type="button" class="min-h-[40px] px-2 rounded-xl border text-xs font-black transition active:scale-95">
-              ⬅️ Esquerda
-            </button>
-            <button id="btnToeRight" type="button" class="min-h-[40px] px-2 rounded-xl border text-xs font-black transition active:scale-95">
-              ➡️ Direita
-            </button>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <button id="btnStep1Next" type="button"
-            class="flex-1 min-h-[44px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shadow-lg active:scale-[0.98] transition">
-            Seguinte →
-          </button>
-          <button id="btnSkipLevel" type="button"
-            class="px-2.5 min-h-[44px] rounded-xl bg-slate-900 border border-slate-700 text-[11px] font-bold text-slate-400 hover:text-slate-200 active:scale-95 transition shrink-0">
-            Avançar mesmo assim
-          </button>
-        </div>
-      </div>
-
-      <!-- ==================== PASSO 2: SAPATILHA ANTIGA ==================== -->
-      <div id="panelStep2" class="hidden space-y-2">
-        <div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2">
-          <span class="text-xs font-bold text-slate-200 leading-tight">Inclinação atual do tubo:</span>
-          <span id="s2AngleText" class="text-sm font-black text-sky-400 tabular-nums shrink-0">0,0°</span>
-        </div>
-
-        <!-- Se já existir posição guardada -->
-        <div id="s2ExistingRef" class="hidden flex items-center justify-between gap-2 bg-emerald-500/15 border border-emerald-500/40 rounded-xl px-3 py-1.5">
-          <span id="s2ExistingText" class="text-[11px] font-extrabold text-emerald-300 truncate">✅ Já tens uma antiga guardada</span>
-          <button id="btnUseSavedRef" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[11px] font-black active:scale-95 transition">
-            Usar esta →
-          </button>
-        </div>
-
-        <button id="btnSaveOld" type="button"
-          class="w-full min-h-[44px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shadow-lg active:scale-[0.98] transition">
-          💾 Guardar posição da antiga
-        </button>
-      </div>
-
-      <!-- ==================== PASSO 3: SAPATILHA NOVA ==================== -->
-      <div id="panelStep3" class="hidden space-y-2">
-        <!-- Alerta de sentido contrário -->
-        <div id="s3WrongAlert" class="hidden px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black text-center leading-tight shadow">
-          ⚠️ Opa! Rodaste ao contrário — troca o parafuso!
-        </div>
-
-        <!-- 2 Colunas lado a lado: Diagrama 4 parafusos | Passos curtos -->
-        <div class="flex items-stretch gap-2">
-          <!-- Coluna Esquerda: Diagrama SVG dos 4 parafusos vistos de cima -->
-          <div class="w-[43%] shrink-0 bg-slate-900 border border-slate-700 rounded-xl p-1.5 flex flex-col items-center justify-center">
-            <svg viewBox="0 0 130 120" class="w-[108px] h-[98px] block" aria-label="Os 4 parafusos do pé vistos de cima">
-              <!-- Silhueta da sapatilha (FRENTE em cima, TRÁS em baixo) -->
-              <path d="M 65 8 C 86 8, 98 28, 96 60 C 94 88, 86 112, 65 112 C 44 112, 36 88, 34 60 C 32 28, 44 8, 65 8 Z"
-                    fill="#1e293b" stroke="#475569" stroke-width="1.5" stroke-dasharray="3 2" />
-
-              <!-- Centro: Tubo da perna -->
-              <circle cx="65" cy="60" r="14" fill="#0f172a" stroke="#64748b" stroke-width="2" />
-              <text x="65" y="63" text-anchor="middle" fill="#cbd5e1" font-size="7.5" font-weight="800">TUBO</text>
-
-              <!-- Parafuso ESQ (Bloqueado) -->
-              <rect x="3" y="45" width="34" height="30" rx="6" fill="#0f172a" stroke="#475569" stroke-width="1.5" opacity="0.85" />
-              <text x="20" y="57" text-anchor="middle" font-size="10">🔒</text>
-              <text x="20" y="69" text-anchor="middle" fill="#94a3b8" font-size="6.5" font-weight="800">ESQ</text>
-
-              <!-- Parafuso DIR (Bloqueado) -->
-              <rect x="93" y="45" width="34" height="30" rx="6" fill="#0f172a" stroke="#475569" stroke-width="1.5" opacity="0.85" />
-              <text x="110" y="57" text-anchor="middle" font-size="10">🔒</text>
-              <text x="110" y="69" text-anchor="middle" fill="#94a3b8" font-size="6.5" font-weight="800">DIR</text>
-
-              <!-- Parafuso FRENTE -->
-              <g id="svgFrontG">
-                <rect id="svgFrontR" x="29" y="5" width="72" height="31" rx="8" fill="#0f172a" stroke="#475569" stroke-width="2" />
-                <text x="65" y="16" text-anchor="middle" fill="#f8fafc" font-size="7.5" font-weight="900">FRENTE</text>
-                <text id="svgFrontT" x="65" y="29" text-anchor="middle" fill="#22c55e" font-size="8.5" font-weight="900">✓ OK</text>
-              </g>
-
-              <!-- Parafuso TRÁS -->
-              <g id="svgBackG">
-                <rect id="svgBackR" x="29" y="84" width="72" height="31" rx="8" fill="#0f172a" stroke="#475569" stroke-width="2" />
-                <text x="65" y="95" text-anchor="middle" fill="#f8fafc" font-size="7.5" font-weight="900">TRÁS</text>
-                <text id="svgBackT" x="65" y="108" text-anchor="middle" fill="#22c55e" font-size="8.5" font-weight="900">✓ OK</text>
-              </g>
-            </svg>
-            <span class="text-[9px] font-extrabold text-slate-400 text-center leading-tight">
-              Não mexer nos lados (🔒)
-            </span>
-          </div>
-
-          <!-- Coluna Direita: Passos curtos numerados -->
-          <div class="w-[57%] flex flex-col justify-between gap-1.5 min-w-0">
-            <div class="bg-slate-900 border border-slate-700 rounded-xl p-2 space-y-1.5 flex-1 flex flex-col justify-center">
-              <div id="s3StepLine1" class="text-[11px] font-black text-amber-400 leading-snug">
-                1. Desaperta o de trás 1/4 de volta (12h → 3h)
-              </div>
-              <div id="s3StepLine2" class="text-[11px] font-black text-emerald-400 leading-snug">
-                2. Aperta o da frente 1/4 de volta
-              </div>
-            </div>
-            <p class="text-[10px] font-bold text-slate-300 leading-tight px-0.5">
-              🛡️ Se prender muito, não forces!
-            </p>
-          </div>
-        </div>
-
-        <!-- Barra de simulação (visível no Modo Treino) -->
-        <div id="s3SimBar" class="grid grid-cols-3 gap-1.5">
-          <button id="btnSimLooseBack" type="button"
-            class="min-h-[38px] px-1 rounded-xl bg-slate-900 border border-sky-500/50 text-[9.5px] font-black text-sky-300 active:scale-95 transition leading-tight">
-            🔧 Soltar Trás / Apertar Frente
-          </button>
-          <button id="btnSimLooseFront" type="button"
-            class="min-h-[38px] px-1 rounded-xl bg-slate-900 border border-amber-500/50 text-[9.5px] font-black text-amber-300 active:scale-95 transition leading-tight">
-            🔧 Soltar Frente / Apertar Trás
-          </button>
-          <button id="btnSimNewShoe" type="button"
-            class="min-h-[38px] px-1 rounded-xl bg-slate-900 border border-slate-600 text-[10px] font-black text-slate-100 active:scale-95 transition leading-tight">
-            👟 Nova Sapatilha
-          </button>
-        </div>
-
-        <!-- Botão para avançar para Acabar -->
-        <button id="btnStep3Next" type="button"
-          class="w-full min-h-[42px] rounded-xl bg-slate-800 border border-slate-600 text-slate-200 font-black text-xs shadow active:scale-[0.98] transition">
-          Está certinho! Ir para Acabar →
-        </button>
-      </div>
-
-      <!-- ==================== PASSO 4: ACABAR ==================== -->
-      <div id="panelStep4" class="hidden space-y-2">
-        <!-- Faixa ao vivo + botão Ver tubo -->
-        <div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5">
-          <span id="s4LiveStatus" class="text-xs font-black text-emerald-400 truncate">
-            🟢 O tubo continua verde!
-          </span>
-          <button id="btnInspectTube" type="button"
-            class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-[11px] font-extrabold text-sky-300 active:scale-95 transition">
-            👁️ Ver tubo
-          </button>
-        </div>
-
-        <!-- 3 Caixas grandes de verificação -->
-        <div id="s4CheckList" class="space-y-1.5">
-          <label class="flex items-center gap-2.5 min-h-[42px] px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 cursor-pointer active:bg-slate-800 transition">
-            <input id="chk1" type="checkbox" class="w-5 h-5 accent-emerald-500 shrink-0 rounded" />
-            <span class="text-xs font-bold text-slate-100 leading-snug">Apertei os 4 parafusos em cruz até ficarem bem firmes</span>
-          </label>
-          <label class="flex items-center gap-2.5 min-h-[42px] px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 cursor-pointer active:bg-slate-800 transition">
-            <input id="chk2" type="checkbox" class="w-5 h-5 accent-emerald-500 shrink-0 rounded" />
-            <span class="text-xs font-bold text-slate-100 leading-snug">Confirmei no ecrã que o tubo continua no verde</span>
-          </label>
-          <label class="flex items-center gap-2.5 min-h-[42px] px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 cursor-pointer active:bg-slate-800 transition">
-            <input id="chk3" type="checkbox" class="w-5 h-5 accent-emerald-500 shrink-0 rounded" />
-            <span class="text-xs font-bold text-slate-100 leading-snug">Vou dar uns passos devagar junto a um apoio para testar</span>
-          </label>
-        </div>
-
-        <!-- Cartão de celebração -->
-        <div id="s4DoneCard" class="hidden bg-emerald-500 text-slate-950 rounded-xl p-3 text-center space-y-2 shadow-lg">
-          <div class="text-sm font-black leading-snug">🎉 Tudo pronto! Já podes dar uns passos devagar para testar.</div>
-          <button id="btnRestart" type="button"
-            class="w-full min-h-[40px] rounded-xl bg-slate-950 text-white font-black text-xs active:scale-95 transition">
-            🔄 Recomeçar para outra sapatilha
-          </button>
-        </div>
-      </div>
-
-    </section>
+  <div id="landscapeBanner" class="hidden shrink-0 bg-amber-400 text-slate-950 px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-extrabold">
+    <span>📱 Vira o telemóvel ao alto para medir.</span>
+    <button id="btnDismissLandscape" type="button" class="px-2 py-0.5 rounded bg-slate-950/15 font-black">✕</button>
   </div>
 
-  <script>
-    (() => {
-      'use strict';
+  <header class="shrink-0 h-[44px] px-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-1.5 min-w-0"><span class="text-lg">👟</span><span class="text-sm font-black truncate">PassoCerto</span></div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btnAudio" type="button" aria-label="Som e Voz">🔊</button>
+    </div>
+  </header>
 
-      const STORAGE_KEY = 'pe_direito_ref_v4';
-      const TOLERANCE = 0.5; // <= 0.5° = ESTÁ CERTINHO!
+  <nav class="shrink-0 h-[36px] px-2 bg-slate-900 border-b border-slate-800 grid grid-cols-4 gap-1 items-center" aria-label="Passos">
+    <button data-step="1" type="button" class="step-tab">1. Telemóvel</button>
+    <button data-step="2" type="button" class="step-tab">2. Antiga</button>
+    <button data-step="3" type="button" class="step-tab">3. Nova</button>
+    <button data-step="4" type="button" class="step-tab">4. Acabar</button>
+  </nav>
 
-      // =========================================================================
-      // 1. ESTADO GLOBAL
-      // =========================================================================
-      const state = {
-        step: 1,                  // 1..4
-        mode: 'train',            // 'train' | 'cam'
-        toeSide: 'right',         // 'left' | 'right'
-        audioOn: true,
-        inspectingTube: false,
-        landscapeDismissed: false,
+  <video id="camVideo" autoplay playsinline muted></video>
 
-        // Nível do telemóvel (Acelerómetro 3D + Fallback sem gimbal lock)
-        sideDeg: 0,
-// ... existing code ... -->
-      const ctx = el.canvas.getContext('2d');
-      const bufferCanvas = document.createElement('canvas');
-      const bctx = bufferCanvas.getContext('2d');
+  <main id="stageWrap">
+    <canvas id="stageCanvas"></canvas>
+    <div id="stageStatusBanner" class="hidden absolute top-2 left-2 right-2 z-10 pointer-events-none flex justify-center">
+      <div id="stageStatusBox"></div>
+    </div>
+    <button id="btnFreeze" type="button" class="hidden absolute right-2 bottom-11 z-10 min-h-[48px] px-4 rounded-full bg-white text-slate-950 text-sm font-black shadow-lg">📸 Medir</button>
+    <div id="stageTip" class="hidden absolute bottom-2 left-1/2 -translate-x-1/2 z-10 pointer-events-none max-w-[94%]">
+      <div class="px-3 py-1 rounded-full bg-slate-950/85 border border-slate-700 text-[11px] font-bold whitespace-nowrap truncate">
+        Põe <span class="text-sky-400 font-black">CIMA</span> e <span class="text-purple-400 font-black">BAIXO</span> no tubo reto da perna
+      </div>
+    </div>
+    <div id="toastWrap" class="absolute top-12 left-1/2 -translate-x-1/2 z-20 w-[90%] pointer-events-none flex flex-col items-center gap-1"></div>
+  </main>
 
-      // =========================================================================
-      // 3. UTILITÁRIOS (LOCALSTORAGE, TOASTS, FORMATAÇÃO, SOM & VOZ)
-      // =========================================================================
-      function loadSavedRef() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return null;
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed.angle === 'number' && !Number.isNaN(parsed.angle)) {
-            return parsed;
-          }
-          return null;
-        } catch {
-          return null;
+  <section id="bottomPanel" class="px-3 py-2.5">
+
+    <div id="panelStep1" class="space-y-2">
+      <div class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 space-y-1.5">
+        <div id="sensorBadge">📱 Câmara e giroscópio desligados</div>
+        <button id="btnStart" type="button" class="w-full min-h-[44px] rounded-xl bg-sky-500 text-slate-950 text-sm font-black">▶ Ligar câmara e sensores</button>
+      </div>
+      <p class="text-[11px] font-bold text-slate-300 text-center">De lado: para onde aponta a ponta da sapatilha?</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btnToeLeft" type="button">⬅️ Esquerda</button>
+        <button id="btnToeRight" type="button">➡️ Direita</button>
+      </div>
+      <button id="btnStep1Next" type="button">Seguinte →</button>
+    </div>
+
+    <div id="panelStep2" class="hidden space-y-2">
+      <div class="flex items-center justify-between bg-slate-900 border border-slate-700 rounded-xl px-3 py-2">
+        <span class="text-xs font-bold">Inclinação do tubo:</span>
+        <span id="s2AngleText" class="text-sm font-black text-sky-400 tabular-nums">—</span>
+      </div>
+      <div id="s2ExistingRef" class="hidden flex items-center justify-between gap-2 bg-emerald-500/15 border border-emerald-500/40 rounded-xl px-3 py-1.5">
+        <span id="s2ExistingText" class="text-[11px] font-extrabold text-emerald-300"></span>
+        <button id="btnUseSavedRef" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[11px] font-black">Usar esta →</button>
+      </div>
+      <button id="btnSaveOld" type="button" class="w-full min-h-[44px] rounded-xl bg-emerald-500 text-slate-950 font-black text-sm">💾 Guardar posição da antiga</button>
+    </div>
+
+    <div id="panelStep3" class="hidden space-y-2">
+      <div id="s3WrongAlert" class="hidden px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black text-center">⚠️ Ficou mais longe! Volta à posição anterior.</div>
+      <div class="flex items-stretch gap-2">
+        <div class="w-[43%] shrink-0 bg-slate-900 border border-slate-700 rounded-xl p-1.5 flex flex-col items-center justify-center">
+          <svg viewBox="0 0 130 120" class="w-[108px] h-[98px]" aria-label="Os 4 parafusos vistos de cima">
+            <circle cx="65" cy="60" r="14" fill="#0f172a" stroke="#64748b" stroke-width="2"/>
+            <text x="65" y="63" text-anchor="middle" fill="#cbd5e1" font-size="7.5" font-weight="800">TUBO</text>
+            <rect x="3" y="45" width="34" height="30" rx="6" fill="#0f172a" stroke="#475569"/><text x="20" y="64" text-anchor="middle" font-size="12">🔒</text>
+            <rect x="93" y="45" width="34" height="30" rx="6" fill="#0f172a" stroke="#475569"/><text x="110" y="64" text-anchor="middle" font-size="12">🔒</text>
+            <g id="svgFrontG">
+              <rect id="svgFrontR" x="29" y="5" width="72" height="31" rx="8" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+              <text x="65" y="16" text-anchor="middle" fill="#f8fafc" font-size="7.5" font-weight="900">FRENTE</text>
+              <text id="svgFrontT" x="65" y="29" text-anchor="middle" fill="#22c55e" font-size="8.5" font-weight="900">—</text>
+            </g>
+            <g id="svgBackG">
+              <rect id="svgBackR" x="29" y="84" width="72" height="31" rx="8" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+              <text x="65" y="95" text-anchor="middle" fill="#f8fafc" font-size="7.5" font-weight="900">TRÁS</text>
+              <text id="svgBackT" x="65" y="108" text-anchor="middle" fill="#22c55e" font-size="8.5" font-weight="900">—</text>
+            </g>
+          </svg>
+          <span class="text-[9px] font-extrabold text-slate-400">Não mexer nos lados (🔒)</span>
+        </div>
+        <div class="w-[57%] flex flex-col justify-center gap-1.5 min-w-0 bg-slate-900 border border-slate-700 rounded-xl p-2">
+          <div id="s3StepLine1" class="text-[11px] font-black text-amber-400">Toca em 📸 Medir</div>
+          <div id="s3StepLine2" class="text-[11px] font-black text-emerald-400"></div>
+          <p class="text-[10px] font-bold text-slate-300">🛡️ Se prender, não forces!</p>
+        </div>
+      </div>
+      <button id="btnStep3Next" type="button">Ir para Acabar →</button>
+    </div>
+
+    <div id="panelStep4" class="hidden space-y-2">
+      <div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5">
+        <span id="s4LiveStatus"></span>
+        <button id="btnInspectTube" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-[11px] font-extrabold text-sky-300">👁️ Ver tubo</button>
+      </div>
+      <div id="s4CheckList" class="space-y-1.5">
+        <label class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700"><input id="chk1" type="checkbox" class="w-5 h-5 accent-emerald-500 shrink-0"/><span class="text-xs font-bold">Apertei os parafusos com chave dinamométrica, no valor indicado pelo fabricante</span></label>
+        <label class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700"><input id="chk3" type="checkbox" class="w-5 h-5 accent-emerald-500 shrink-0"/><span class="text-xs font-bold">Vou dar uns passos devagar junto a um apoio</span></label>
+      </div>
+      <div id="s4DoneCard" class="hidden bg-emerald-500 text-slate-950 rounded-xl p-3 text-center space-y-2">
+        <div class="text-sm font-black">🎉 Pronto! Testa devagar. Se sentires algo estranho ou dor, fala com o teu protésico.</div>
+        <button id="btnRestart" type="button" class="w-full min-h-[40px] rounded-xl bg-slate-950 text-white font-black text-xs">🔄 Recomeçar</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'passocerto_ref_v1';   // só medições feitas com câmara e giroscópio
+  const TOLERANCE = 0.5;
+
+  const el = {};
+  ['landscapeBanner','btnDismissLandscape','btnAudio','camVideo','stageWrap','stageStatusBanner','stageStatusBox','stageTip','toastWrap',
+   'btnFreeze','panelStep1','panelStep2','panelStep3','panelStep4','sensorBadge','btnStart','btnToeLeft','btnToeRight','btnStep1Next',
+   's2AngleText','s2ExistingRef','s2ExistingText','btnUseSavedRef','btnSaveOld','s3WrongAlert','s3StepLine1','s3StepLine2','btnStep3Next',
+   'svgFrontG','svgFrontR','svgFrontT','svgBackG','svgBackR','svgBackT','s4LiveStatus','btnInspectTube','s4CheckList','s4DoneCard',
+   'chk1','chk3','btnRestart'
+  ].forEach(id => el[id] = document.getElementById(id));
+  el.canvas = document.getElementById('stageCanvas');
+  el.stepTabs = [...document.querySelectorAll('.step-tab')];
+
+  const state = {
+    step: 1, toeSide: 'right', audioOn: true, inspectingTube: false, landscapeDismissed: false,
+    sideDeg: 0, fbDeg: 0, samples: [], noGyro: false, sensorsOn: false,
+    camActive: false, started: false, frozen: null,          // { img, side }
+    placed: { top:false, bot:false },
+    topPt: { x:0.5, y:0.28 }, botPt: { x:0.5, y:0.74 }, dragging: null,
+    savedRef: null, lastError: null, wrongDirAlert: false,
+    lastVoiceState: '', lastBeepTime: 0, audioCtx: null, confetti: [], wakeLock: null
+  };
+
+  const ctx = el.canvas.getContext('2d');
+  const bufferCanvas = document.createElement('canvas');
+  const bctx = bufferCanvas.getContext('2d');
+  if (!CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
+  }
+
+  // ---------- Tema claro / escuro ----------
+  const PALETTE = {
+    dark:  { bg:'#090f1d', card:'#0f172a', ring:'#334155', text:'#cbd5e1', ok:'#4ade80', warn:'#fbbf24', floor:'#1e293b', sole:'#f8fafc', tube:'#cbd5e1' },
+    light: { bg:'#eef2f7', card:'#ffffff', ring:'#94a3b8', text:'#334155', ok:'#15803d', warn:'#b45309', floor:'#cbd5e1', sole:'#64748b', tube:'#94a3b8' }
+  };
+  let C = PALETTE.dark;
+  function setTheme(name) {
+    C = PALETTE[name];
+    document.documentElement.classList.toggle('light', name === 'light');
+  }
+  function initTheme() {   // segue sempre o modo do sistema, mesmo que mude com a app aberta
+    const system = window.matchMedia('(prefers-color-scheme: light)');
+    const apply = () => setTheme(system.matches ? 'light' : 'dark');
+    apply();
+    if (system.addEventListener) system.addEventListener('change', apply);
+    else system.addListener(apply);   // iOS antigo
+  }
+
+  // ---------- Utilitários ----------
+  function loadSavedRef() {
+    try {
+      const p = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      return p && Number.isFinite(p.angle) ? p : null;
+    } catch { return null; }
+  }
+  function persistRef(r) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(r)); } catch {} }
+  function fmtDeg(v) { const n = Number.isFinite(v) && Math.abs(v) >= 0.05 ? v : 0; return `${n.toFixed(1).replace('.', ',')}°`; }
+
+  function showToast(msg, type = 'info') {
+    const styles = { ok:'bg-emerald-500 text-slate-950', warn:'bg-amber-400 text-slate-950', info:'bg-slate-800 text-slate-100' };
+    const node = document.createElement('div');
+    node.className = `px-3 py-1.5 rounded-xl text-xs font-black text-center shadow-lg ${styles[type]}`;
+    node.textContent = msg;
+    el.toastWrap.appendChild(node);
+    setTimeout(() => node.remove(), 3000);
+  }
+
+  // ---------- Hardware: som, voz, vibração, ecrã ligado ----------
+  function unlockAudio() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!state.audioCtx && Ctx) state.audioCtx = new Ctx();
+      if (state.audioCtx && state.audioCtx.state === 'suspended') state.audioCtx.resume().catch(() => {});
+    } catch {}
+  }
+  function playBeep(freq = 880, duration = 0.07, volume = 0.1) {
+    if (!state.audioOn) return;
+    try {
+      unlockAudio();
+      const a = state.audioCtx, osc = a.createOscillator(), gain = a.createGain();
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(volume, a.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, a.currentTime + duration);
+      osc.connect(gain); gain.connect(a.destination);
+      osc.start(); osc.stop(a.currentTime + duration);
+    } catch {}
+  }
+  function playHappySound() { playBeep(784, 0.09); setTimeout(() => playBeep(1046.5, 0.16, 0.11), 100); }
+  function speakPT(text) {
+    if (!state.audioOn || !('speechSynthesis' in window)) return;
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'pt-PT';
+      speechSynthesis.speak(u);
+    } catch {}
+  }
+  function buzz(pattern) { try { navigator.vibrate && navigator.vibrate(pattern); } catch {} }  // o iPhone não suporta
+  async function keepAwake() {
+    try {
+      if ('wakeLock' in navigator && !state.wakeLock) {
+        state.wakeLock = await navigator.wakeLock.request('screen');
+        state.wakeLock.addEventListener('release', () => state.wakeLock = null);
+      }
+    } catch {}
+  }
+
+  // ---------- Sensores: única fonte da verdade ----------
+  function handleDeviceMotion(e) {
+    const c = e.accelerationIncludingGravity, g = e.rotationRate;
+    if (!c || c.x === null || c.y === null || c.z === null) return;
+    if (!g || g.alpha === null || g.beta === null || g.gamma === null) { state.noGyro = true; return; }
+    if (Math.hypot(c.x, c.y, c.z) < 1) return;
+    const k = c.y < 0 ? -1 : 1;   // iOS tem o sinal invertido face ao Android (telemóvel em pé)
+    const x = c.x*k, y = c.y*k, z = c.z*k, now = performance.now();
+    const side = Math.atan2(x, Math.hypot(y, z)) * 180 / Math.PI;
+    const fb = Math.atan2(z, Math.hypot(x, y)) * 180 / Math.PI;
+    const first = !sensorOk();
+    state.sideDeg = first ? side : state.sideDeg + 0.2*(side - state.sideDeg);
+    state.fbDeg = first ? fb : state.fbDeg + 0.2*(fb - state.fbDeg);
+    state.noGyro = false;
+    state.samples.push({ t: now, side, fb, rate: Math.hypot(g.alpha, g.beta, g.gamma) });
+    while (state.samples[0].t < now - 700) state.samples.shift();
+  }
+  // Só há leitura se os sensores enviaram dados no último meio segundo.
+  function sensorOk() {
+    const last = state.samples[state.samples.length - 1];
+    return !!last && performance.now() - last.t < 500;
+  }
+  // Média dos últimos 700 ms, apenas se o telemóvel esteve quieto (giroscópio).
+  function stillReading() {
+    const a = state.samples;
+    if (!sensorOk() || a.length < 8 || a[a.length-1].t - a[0].t < 500) return null;
+    if (a.some(p => p.rate > 4)) return null;
+    const mean = k => a.reduce((t, p) => t + p[k], 0) / a.length;
+    return { side: mean('side'), fb: mean('fb') };
+  }
+  // Tem de ser chamado DIRETAMENTE no toque (antes de qualquer await), senão o iPhone recusa.
+  function requestSensorPermission() {
+    const E = window.DeviceMotionEvent;
+    if (!E) return Promise.resolve('denied');
+    return typeof E.requestPermission === 'function' ? E.requestPermission().catch(() => 'denied') : Promise.resolve('granted');
+  }
+  const ready = () => state.camActive && sensorOk();
+
+  function updateSensorUI() {
+    let text = '📱 Câmara e giroscópio desligados', color = 'text-slate-300';
+    if (ready()) { text = '🟢 Câmara e giroscópio ativos'; color = 'text-emerald-400'; }
+    else if (state.noGyro) { text = '⛔ Sem giroscópio: não é possível medir neste telemóvel'; color = 'text-amber-400'; }
+    else if (state.started && !state.camActive) { text = '⚠️ Câmara desligada'; color = 'text-amber-400'; }
+    else if (state.started) { text = '⚠️ Sem leitura do giroscópio. Verifica as permissões.'; color = 'text-amber-400'; }
+    el.sensorBadge.textContent = text;
+    el.sensorBadge.className = `text-[11px] font-extrabold ${color}`;
+    el.btnStart.classList.toggle('hidden', ready());
+  }
+
+  // ---------- Câmara ----------
+  function stopCamera() {
+    const s = el.camVideo.srcObject;
+    if (s) s.getTracks().forEach(t => t.stop());
+    el.camVideo.srcObject = null;
+    state.camActive = false;
+  }
+  async function openStream() {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal:'environment' }, width: { ideal:1920 }, height: { ideal:1080 } }, audio: false
+    });
+    el.camVideo.srcObject = stream;
+    await el.camVideo.play().catch(() => {});
+    state.camActive = true;
+    stream.getVideoTracks()[0].addEventListener('ended', () => { state.camActive = false; state.frozen = null; updateUI(); });
+  }
+  async function start() {
+    unlockAudio();
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) return showToast('Só funciona num endereço https://', 'warn');
+    const permission = requestSensorPermission();
+    try {
+      if (!state.camActive) await openStream();
+    } catch (err) {
+      return showToast(err?.name === 'NotAllowedError' ? 'Sem permissão para a câmara. Ativa-a nas definições do browser.' : 'Não foi possível abrir a câmara.', 'warn');
+    }
+    if (await permission !== 'granted') showToast('O browser pode estar a bloquear o giroscópio.', 'warn');
+    if (!state.sensorsOn) { window.addEventListener('devicemotion', handleDeviceMotion); state.sensorsOn = true; }
+    state.started = true;
+    keepAwake();
+    updateUI();
+  }
+
+  // Foto + ângulo do telemóvel no MESMO instante. Cada foto exige colocar os dois pontos de novo.
+  const measured = () => !!state.frozen && state.placed.top && state.placed.bot;
+  function toggleFreeze() {
+    unlockAudio();
+    if (state.frozen) { state.frozen = null; updateUI(); return; }
+    const v = el.camVideo;
+    if (!state.camActive || v.readyState < 2) return showToast('A câmara ainda não está pronta.', 'warn');
+    if (!sensorOk()) return showToast('Sem leitura do giroscópio.', 'warn');
+    const r = stillReading();
+    if (!r) { buzz(200); return showToast('Segura o telemóvel quieto e tenta outra vez.', 'warn'); }
+    if (Math.abs(r.fb) > 5 || Math.abs(r.side) > 15) { buzz(200); return showToast('Telemóvel inclinado. Endireita-o.', 'warn'); }
+    const img = document.createElement('canvas');
+    img.width = v.videoWidth; img.height = v.videoHeight;
+    img.getContext('2d').drawImage(v, 0, 0);
+    state.frozen = { img, side: r.side };
+    state.placed = { top:false, bot:false };
+    state.topPt = { x:0.5, y:0.28 }; state.botPt = { x:0.5, y:0.74 };
+    state.lastVoiceState = '';
+    playBeep(1200, 0.08); buzz(60);
+    showToast('Foto tirada. Coloca CIMA e BAIXO no tubo.', 'info');
+    updateUI();
+  }
+
+  // ---------- Geometria ----------
+  const getActiveSideDeg = () => state.frozen ? state.frozen.side : state.sideDeg;
+  function getTubeLean() {  // positivo = tubo inclinado para a ponta do pé
+    const dx = (state.topPt.x - state.botPt.x) * (el.canvas.width || 1);
+    const dy = (state.botPt.y - state.topPt.y) * (el.canvas.height || 1);
+    const right = Math.atan2(dx, Math.max(1, dy)) * 180 / Math.PI - getActiveSideDeg();
+    return state.toeSide === 'right' ? right : -right;
+  }
+  const isGreen = () => measured() && !!state.savedRef && Math.abs(getTubeLean() - state.savedRef.angle) <= TOLERANCE;
+
+  // ---------- Interface ----------
+  function checkLandscapeBanner() {
+    el.landscapeBanner.classList.toggle('hidden', !(innerHeight < 480 && innerWidth > innerHeight) || state.landscapeDismissed);
+  }
+  function updateUI() {
+    checkLandscapeBanner();
+    el.btnAudio.textContent = state.audioOn ? '🔊' : '🔇';
+    el.btnAudio.className = 'w-8 h-8 rounded-full border border-slate-700 bg-slate-800 text-sm';
+    el.stepTabs.forEach(tab => {
+      const s = +tab.dataset.step;
+      tab.className = 'step-tab h-[26px] rounded-lg text-[11px] font-extrabold truncate ' +
+        (s === state.step ? 'bg-emerald-500 text-slate-950' : s < state.step ? 'bg-slate-800 text-emerald-300' : 'bg-slate-950 text-slate-400');
+    });
+    [1,2,3,4].forEach(n => el['panelStep'+n].classList.toggle('hidden', state.step !== n));
+    el.stageStatusBanner.classList.toggle('hidden', state.step !== 3);
+    el.stageTip.classList.toggle('hidden', state.step !== 2 && state.step !== 3);
+    el.btnFreeze.classList.toggle('hidden', !state.camActive || state.step === 1);
+    el.btnFreeze.textContent = state.frozen ? '🔄 Foto nova' : '📸 Medir';
+    updateSensorUI();
+    const toe = active => 'min-h-[40px] rounded-xl border text-xs font-black ' + (active ? 'bg-sky-500 border-sky-300 text-slate-950' : 'bg-slate-900 border-slate-700 text-slate-300');
+    el.btnToeLeft.className = toe(state.toeSide === 'left');
+    el.btnToeRight.className = toe(state.toeSide === 'right');
+    el.s2ExistingRef.classList.toggle('hidden', !state.savedRef);
+    if (state.savedRef) el.s2ExistingText.textContent = `✅ Guardada: ${fmtDeg(state.savedRef.angle)}`;
+    el.btnInspectTube.textContent = state.inspectingTube ? '📋 Ver lista' : '👁️ Ver tubo';
+    el.s4CheckList.classList.toggle('hidden', state.inspectingTube || !el.s4DoneCard.classList.contains('hidden'));
+  }
+
+  const nextBtn = ok => 'w-full min-h-[44px] rounded-xl font-black text-sm ' + (ok ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 border border-slate-600 text-slate-200');
+
+  function paintScrew(which, role) {
+    const look = { tighten:['#064e3b','#22c55e','#4ade80','↻ Apertar'], loosen:['#78350f','#f59e0b','#fbbf24','↺ Desapertar'],
+                   ok:['#064e3b','#22c55e','#4ade80','✓ OK'], idle:['#0f172a','#475569','#94a3b8','—'] }[role];
+    el[`svg${which}R`].setAttribute('fill', look[0]);
+    el[`svg${which}R`].setAttribute('stroke', look[1]);
+    el[`svg${which}T`].setAttribute('fill', look[2]);
+    el[`svg${which}T`].textContent = look[3];
+    el[`svg${which}G`].classList.toggle('screw-pulse', role === 'tighten' || role === 'loosen');
+  }
+  function setLines(a, b) { el.s3StepLine1.textContent = a; el.s3StepLine2.textContent = b; }
+  function setStatus(text, color) {
+    el.stageStatusBox.textContent = text;
+    el.stageStatusBox.className = `px-4 py-1.5 rounded-xl text-center text-xs font-black shadow-lg text-slate-950 ${color}`;
+  }
+
+  function updateStep3Feedback(angle) {
+    el.s3WrongAlert.classList.toggle('hidden', !state.wrongDirAlert);
+    if (!measured()) {
+      const msg = state.frozen ? 'Coloca CIMA e BAIXO no tubo' : '📸 Toca em Medir';
+      setStatus(msg, 'bg-sky-400');
+      setLines(msg, 'Depois de cada ajuste, tira uma foto nova.');
+      paintScrew('Front','idle'); paintScrew('Back','idle');
+      el.btnStep3Next.className = nextBtn(false);
+      return;
+    }
+    const diff = angle - state.savedRef.angle, absD = Math.abs(diff);
+    if (state.dragging) {
+      const now = performance.now();
+      if (now - state.lastBeepTime > (absD <= TOLERANCE ? 250 : Math.max(180, Math.min(800, absD*240)))) {
+        state.lastBeepTime = now;
+        playBeep(absD <= TOLERANCE ? 1100 : 520, 0.05, 0.07);
+      }
+    }
+    el.btnStep3Next.className = nextBtn(absD <= TOLERANCE);
+
+    if (absD <= TOLERANCE) {
+      setStatus('🟢 ESTÁ CERTINHO!', 'bg-emerald-500');
+      setLines('O tubo está como na sapatilha antiga!', 'Não rodes mais.');
+      paintScrew('Front','ok'); paintScrew('Back','ok');
+      if (!state.dragging && state.lastVoiceState !== 'ok') {
+        state.lastVoiceState = 'ok'; state.wrongDirAlert = false;
+        playHappySound(); buzz([80,60,80]);
+        speakPT('Está certinho! Podes ir para o passo acabar.');
+      }
+      return;
+    }
+    // Apertar à FRENTE inclina o tubo para a FRENTE. Logo, se está para a frente, aperta ATRÁS.
+    const front = diff > 0;
+    const turn = absD > 2.2 ? '1/2 volta (devagar)' : absD > 1 ? '1/4 de volta' : '1/8 de volta';
+    setStatus(`🟠 INCLINADO PARA ${front ? 'A FRENTE' : 'TRÁS'} (${fmtDeg(absD)})`, 'bg-amber-500');
+    setLines(`1. Desaperta o ${front ? 'da frente' : 'de trás'} ${turn}`, `2. Aperta o ${front ? 'de trás' : 'da frente'} ${turn}`);
+    paintScrew('Front', front ? 'loosen' : 'tighten');
+    paintScrew('Back', front ? 'tighten' : 'loosen');
+    const voice = front ? 'front' : 'back';
+    if (!state.dragging && state.lastVoiceState !== voice) {
+      state.lastVoiceState = voice;
+      speakPT(front ? 'Inclinado para a frente. Desaperta o parafuso da frente e aperta o de trás.'
+                    : 'Inclinado para trás. Desaperta o parafuso de trás e aperta o da frente.');
+    }
+  }
+
+  // ---------- Desenho ----------
+  const getDpr = () => Math.min(window.devicePixelRatio || 1, 2);
+  function cover(img, w, h) {
+    const s = Math.max(w/img.width, h/img.height);
+    return { s, x:(w - img.width*s)/2, y:(h - img.height*s)/2 };
+  }
+  function resizeCanvas() {
+    const rect = el.stageWrap.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nw = Math.round(rect.width*getDpr()), nh = Math.round(rect.height*getDpr());
+    const ow = el.canvas.width, oh = el.canvas.height;
+    if (ow === nw && oh === nh) return;
+    if (state.frozen) {   // mantém os pontos colados à foto quando o palco muda de tamanho
+      const a = cover(state.frozen.img, ow, oh), b = cover(state.frozen.img, nw, nh);
+      const map = p => ({ x: ((p.x*ow - a.x)/a.s*b.s + b.x)/nw, y: ((p.y*oh - a.y)/a.s*b.s + b.y)/nh });
+      state.topPt = map(state.topPt); state.botPt = map(state.botPt);
+    }
+    el.canvas.width = bufferCanvas.width = nw;
+    el.canvas.height = bufferCanvas.height = nh;
+   
+  }
+
+  function drawBubbleLevel(w, h) {
+    const dpr = getDpr(), side = state.sideDeg, fb = state.fbDeg;
+    const live = sensorOk();
+    const ok = live && Math.abs(side) <= 2.5 && Math.abs(fb) <= 2.5;
+    ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h);
+    const cx = w/2, cy = h*0.43, r = Math.min(w, h)*0.27;
+    ctx.lineWidth = 3*dpr;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fillStyle = C.card; ctx.fill(); ctx.strokeStyle = ok ? '#22c55e' : C.ring; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, r*0.32, 0, Math.PI*2); ctx.strokeStyle = ok ? '#22c55e' : '#475569'; ctx.stroke();
+    const max = r*0.72, clamp = v => Math.max(-max, Math.min(max, v/15*max));
+    ctx.beginPath(); ctx.arc(cx + clamp(side), cy + clamp(fb), r*0.19, 0, Math.PI*2); ctx.fillStyle = ok ? '#22c55e' : '#f59e0b'; ctx.fill();
+    let hint = '✅ Telemóvel direitinho!';
+    if (!live) hint = 'Sem leitura do giroscópio';
+    else if (!ok) {
+      // side > 0: o topo está caído para a esquerda. fb > 0: o topo está afastado de ti.
+      if (Math.abs(side) >= Math.abs(fb)) hint = side > 0 ? 'Inclina um pouco para a direita' : 'Inclina um pouco para a esquerda';
+      else hint = fb > 0 ? 'Puxa o topo um pouco para ti' : 'Afasta o topo um pouco de ti';
+    }
+    ctx.textAlign = 'center';
+    ctx.fillStyle = ok ? C.ok : C.warn;
+    ctx.font = `900 ${14*dpr}px system-ui`; ctx.fillText(hint, cx, cy + r + 28*dpr);
+    ctx.fillStyle = C.text;
+    ctx.font = `700 ${12*dpr}px system-ui`; ctx.fillText(live ? `Lado: ${fmtDeg(side)}   •   Frente/Trás: ${fmtDeg(fb)}` : '', cx, cy + r + 48*dpr);
+    el.btnStep1Next.className = nextBtn(ok && state.camActive);
+  }
+
+  function drawGuidesAndLoupe(w, h) {
+    const dpr = getDpr();
+    const tx = state.topPt.x*w, ty = state.topPt.y*h, bx = state.botPt.x*w, by = state.botPt.y*h;
+    const guides = state.savedRef && state.step >= 3;
+    if (guides && measured()) {
+      const rad = ((state.toeSide === 'right' ? state.savedRef.angle : -state.savedRef.angle) + getActiveSideDeg()) * Math.PI/180;
+      ctx.save(); ctx.strokeStyle = 'rgba(34,197,94,.75)'; ctx.lineWidth = 3*dpr; ctx.setLineDash([8*dpr, 5*dpr]);
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + Math.sin(rad)*h*0.58, by - Math.cos(rad)*h*0.58); ctx.stroke(); ctx.restore();
+    }
+    const green = guides && isGreen();
+    ctx.strokeStyle = green ? '#22c55e' : '#38bdf8'; ctx.lineWidth = 2*dpr;
+    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(bx, by); ctx.stroke();
+
+    const handle = (x, y, label, color, active) => {
+      ctx.save();
+      ctx.beginPath(); ctx.arc(x, y, (active ? 24 : 20)*dpr, 0, Math.PI*2);
+      ctx.globalAlpha = 0.55; ctx.fillStyle = color; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2*dpr; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = `900 ${9*dpr}px system-ui`; ctx.textAlign = 'center'; ctx.fillText(label, x, y - 6*dpr);
+      ctx.beginPath(); ctx.arc(x, y, 2*dpr, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+    };
+    handle(tx, ty, 'CIMA', '#38bdf8', state.dragging === 'top');
+    handle(bx, by, 'BAIXO', '#a855f7', state.dragging === 'bot');
+
+    if (state.dragging) {
+      const px = state.dragging === 'top' ? tx : bx, py = state.dragging === 'top' ? ty : by;
+      const R = 46*dpr, src = R*2/2.5;
+      let lx = px, ly = py - R - 36*dpr;
+      if (ly - R < 10*dpr) { ly = py; lx = px < w/2 ? px + R + 36*dpr : px - R - 36*dpr; }
+      lx = Math.max(R + 8*dpr, Math.min(w - R - 8*dpr, lx));
+      ly = Math.max(R + 8*dpr, Math.min(h - R - 8*dpr, ly));
+      ctx.save(); ctx.beginPath(); ctx.arc(lx, ly, R, 0, Math.PI*2); ctx.clip();
+      ctx.drawImage(bufferCanvas, px - src/2, py - src/2, src, src, lx - R, ly - R, R*2, R*2);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5*dpr;
+      ctx.beginPath(); ctx.moveTo(lx - 14*dpr, ly); ctx.lineTo(lx + 14*dpr, ly); ctx.moveTo(lx, ly - 14*dpr); ctx.lineTo(lx, ly + 14*dpr); ctx.stroke();
+      ctx.restore();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3*dpr; ctx.beginPath(); ctx.arc(lx, ly, R, 0, Math.PI*2); ctx.stroke();
+    }
+  }
+
+  function launchConfetti() {
+    const colors = ['#22c55e','#38bdf8','#f59e0b','#a855f7','#fff'];
+    state.confetti = Array.from({ length:60 }, (_, i) => ({ x:0.5 + (Math.random()-0.5)*0.35, y:0.4, vx:(Math.random()-0.5)*0.016,
+      vy:-Math.random()*0.02 - 0.005, color:colors[i % colors.length], life:1 }));
+  }
+  function drawConfetti(w, h) {
+    state.confetti = state.confetti.filter(p => {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.00055; p.life -= 0.011;
+      ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color; ctx.fillRect(p.x*w, p.y*h, 7*getDpr(), 5*getDpr());
+      return p.life > 0;
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  function loop() {
+    const w = el.canvas.width, h = el.canvas.height;
+    updateSensorUI();
+    if (w > 0 && h > 0) {
+      if (state.step === 1) drawBubbleLevel(w, h);
+      else {
+        bctx.fillStyle = C.bg; bctx.fillRect(0, 0, w, h);
+        const img = state.frozen ? state.frozen.img : el.camVideo;
+        const iw = img.videoWidth || img.width, ih = img.videoHeight || img.height;
+        if (iw && ih) { const k = Math.max(w/iw, h/ih); bctx.drawImage(img, (w - iw*k)/2, (h - ih*k)/2, iw*k, ih*k); }
+        ctx.drawImage(bufferCanvas, 0, 0);
+        if (state.frozen) drawGuidesAndLoupe(w, h);
+        drawConfetti(w, h);
+        if (state.step === 2) el.s2AngleText.textContent = measured() ? fmtDeg(getTubeLean()) : state.frozen ? 'coloca os pontos' : 'tira a foto';
+        else if (state.step === 3) updateStep3Feedback(getTubeLean());
+        else {
+          const ok = isGreen();
+          el.s4LiveStatus.textContent = !measured() ? '📸 Mede outra vez (Ver tubo)' : ok ? '🟢 Medição confirmada: está verde' : '🔴 O tubo mexeu: volta ao passo 3';
+          el.s4LiveStatus.className = `text-xs font-black truncate ${ok ? 'text-emerald-400' : 'text-amber-400'}`;
         }
       }
-
-      function persistRef(refObj) {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(refObj));
-        } catch {}
-      }
-
-      function fmtDeg(val) {
-        const num = Number.isFinite(val) ? (Math.abs(val) < 0.05 ? 0 : val) : 0;
-        return `${num.toFixed(1).replace('.', ',')}°`;
-      }
-
-      function showToast(msg, type = 'info') {
-        try {
-          const styles = {
-            ok: 'bg-emerald-500 text-slate-950 border-emerald-300',
-            warn: 'bg-amber-400 text-slate-950 border-amber-200',
-            info: 'bg-slate-800 text-slate-100 border-slate-600'
-          };
-          const node = document.createElement('div');
-          node.className = `px-3 py-1.5 rounded-xl border text-xs font-black text-center shadow-lg transition-opacity duration-300 ${styles[type] || styles.info}`;
-          node.textContent = msg;
-          el.toastWrap.appendChild(node);
-          setTimeout(() => {
-            node.style.opacity = '0';
-            setTimeout(() => node.remove(), 300);
-          }, 2600);
-        } catch {}
-      }
-
-      function unlockAudio() {
-        try {
-          if (!state.audioCtx) {
-            const Ctx = window.AudioContext || window.webkitAudioContext;
-            if (Ctx) state.audioCtx = new Ctx();
-          }
-          if (state.audioCtx && state.audioCtx.state === 'suspended') {
-            state.audioCtx.resume().catch(() => {});
-          }
-        } catch {}
-      }
-
-      function playBeep(freq = 880, duration = 0.07, volume = 0.1) {
-        if (!state.audioOn) return;
-        try {
-          unlockAudio();
-          if (!state.audioCtx) return;
-          const osc = state.audioCtx.createOscillator();
-          const gain = state.audioCtx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, state.audioCtx.currentTime);
-          gain.gain.setValueAtTime(volume, state.audioCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, state.audioCtx.currentTime + duration);
-          osc.connect(gain);
-          gain.connect(state.audioCtx.destination);
-          osc.start();
-          osc.stop(state.audioCtx.currentTime + duration);
-        } catch {}
-      }
-
-      function playHappySound() {
-        if (!state.audioOn) return;
-        playBeep(784, 0.09, 0.1);
-        setTimeout(() => playBeep(1046.5, 0.16, 0.11), 100);
-      }
-
-      function speakPT(text) {
-        if (!state.audioOn || !('speechSynthesis' in window)) return;
-        try {
-          window.speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(text);
-          u.lang = 'pt-PT';
-          u.rate = 1.02;
-          window.speechSynthesis.speak(u);
-        } catch {}
-      }
-
-      // =========================================================================
-      // 4. CÂMARA & SENSORES (GRAVIDADE 3D — ZERO GIMBAL LOCK)
-      // =========================================================================
-      function updateGravityAngles(gx, gy, gz, source) {
-        const alpha = 0.2;
-        if (!state.smoothG.init) {
-          state.smoothG.x = gx;
-          state.smoothG.y = gy;
-          state.smoothG.z = gz;
-          state.smoothG.init = true;
-        } else {
-          state.smoothG.x += alpha * (gx - state.smoothG.x);
-          state.smoothG.y += alpha * (gy - state.smoothG.y);
-          state.smoothG.z += alpha * (gz - state.smoothG.z);
-        }
-
-        const sx = state.smoothG.x;
-        const sy = state.smoothG.y;
-        const sz = state.smoothG.z;
-        const mag = Math.hypot(sx, sy, sz);
-        if (mag < 0.001) return;
-
-        // Ângulos livres de gimbal lock (0° quando o telemóvel está em pé na vertical)
-        state.sideDeg = Math.atan2(sx, Math.hypot(sy, sz)) * (180 / Math.PI);
-        state.fbDeg = Math.atan2(sz, Math.hypot(sx, sy)) * (180 / Math.PI);
-        state.totalTiltDeg = Math.acos(Math.min(1, Math.max(-1, sy / mag))) * (180 / Math.PI);
-
-        if (state.sensorStatus !== source) {
-          state.sensorStatus = source;
-          if (state.sensorWatchdog) {
-            clearTimeout(state.sensorWatchdog);
-            state.sensorWatchdog = null;
-          }
-          updateSensorUI();
-        }
-      }
-
-      function handleDeviceMotion(e) {
-        try {
-          const acc = e.accelerationIncludingGravity;
-          if (!acc) return;
-          const ax = acc.x, ay = acc.y, az = acc.z;
-          if (ax === null || ay === null || az === null || Number.isNaN(ax) || Number.isNaN(ay) || Number.isNaN(az)) return;
-          if (Math.hypot(ax, ay, az) < 1.0) return;
-
-          // Normalizar sinal entre Android (+9.81 em pé) e iOS (-9.81 em pé)
-          const s = ay < 0 ? -1 : 1;
-          state.hasMotionReading = true;
-          updateGravityAngles(ax * s, ay * s, az * s, 'motion');
-        } catch {}
-      }
-
-      function handleDeviceOrientationFallback(e) {
-        try {
-          // Só usa orientação como fallback se o acelerómetro não respondeu após 600ms
-          if (state.hasMotionReading) return;
-          if (performance.now() - state.sensorStartTime < 600) return;
-
-          const beta = e.beta, gamma = e.gamma;
-          if (beta === null || gamma === null || Number.isNaN(beta) || Number.isNaN(gamma)) return;
-          if (beta === 0 && gamma === 0 && (!e.alpha || e.alpha === 0)) return;
-
-          // Matriz de rotação W3C Z-X'-Y'' (linha 3) -> vetor gravidade 3D sem gimbal lock a 90°
-          const b = beta * Math.PI / 180;
-          const g = gamma * Math.PI / 180;
-          const gx = -Math.cos(b) * Math.sin(g);
-          const gy = Math.sin(b);
-          const gz = Math.cos(b) * Math.cos(g);
-          updateGravityAngles(gx, gy, gz, 'orientation');
-        } catch {}
-      }
-
-      async function startRealSensors() {
-        try {
-          if (state.sensorWatchdog) clearTimeout(state.sensorWatchdog);
-          state.sensorStatus = 'starting';
-          state.hasMotionReading = false;
-          state.smoothG.init = false;
-          state.sensorStartTime = performance.now();
-          updateSensorUI();
-
-          // Pedir permissão iOS 13+ se aplicável (dentro do gesto de clique)
-          if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
-            try { await DeviceMotionEvent.requestPermission(); } catch {}
-          }
-          if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-            try { await DeviceOrientationEvent.requestPermission(); } catch {}
-          }
-
-          window.removeEventListener('devicemotion', handleDeviceMotion);
-          window.removeEventListener('deviceorientation', handleDeviceOrientationFallback);
-          window.addEventListener('devicemotion', handleDeviceMotion);
-          window.addEventListener('deviceorientation', handleDeviceOrientationFallback);
-
-          // Watchdog de 2 segundos para detetar sensores bloqueados pelo browser/iframe
-          state.sensorWatchdog = setTimeout(() => {
-            if (state.sensorStatus === 'starting') {
-              state.sensorStatus = 'blocked';
-              updateSensorUI();
-            }
-          }, 2000);
-        } catch {
-          state.sensorStatus = 'blocked';
-          updateSensorUI();
-        }
-      }
-
-      function stopRealSensors() {
-        try {
-          if (state.sensorWatchdog) {
-            clearTimeout(state.sensorWatchdog);
-            state.sensorWatchdog = null;
-          }
-          window.removeEventListener('devicemotion', handleDeviceMotion);
-          window.removeEventListener('deviceorientation', handleDeviceOrientationFallback);
-        } catch {}
-      }
-
-      function updateSensorUI() {
-        const isCam = state.mode === 'cam';
-        el.s1SensorControls.classList.toggle('hidden', !isCam);
-        if (!isCam) return;
-
-        el.sensorBlockedBox.classList.toggle('hidden', state.sensorStatus !== 'blocked');
-        if (state.sensorStatus === 'starting') {
-          el.sensorBadge.textContent = '⏳ A ligar sensor...';
-          el.sensorBadge.className = 'text-[11px] font-extrabold text-sky-300 truncate';
-          el.btnRequestSensor.textContent = 'A ligar...';
-        } else if (state.sensorStatus === 'motion') {
-          el.sensorBadge.textContent = '🟢 Sensor ativo (Acelerómetro)';
-          el.sensorBadge.className = 'text-[11px] font-extrabold text-emerald-400 truncate';
-          el.btnRequestSensor.textContent = 'Reiniciar';
-        } else if (state.sensorStatus === 'orientation') {
-          el.sensorBadge.textContent = '🟢 Sensor ativo (Orientação)';
-          el.sensorBadge.className = 'text-[11px] font-extrabold text-emerald-400 truncate';
-          el.btnRequestSensor.textContent = 'Reiniciar';
-        } else if (state.sensorStatus === 'blocked') {
-          el.sensorBadge.textContent = '⚠️ Sensor bloqueado';
-          el.sensorBadge.className = 'text-[11px] font-extrabold text-amber-400 truncate';
-          el.btnRequestSensor.textContent = 'Tentar outra vez';
-        } else if (state.sensorStatus === 'bypassed') {
-          el.sensorBadge.textContent = 'Tripé / Sem sensor';
-          el.sensorBadge.className = 'text-[11px] font-extrabold text-slate-300 truncate';
-          el.btnRequestSensor.textContent = 'Ativar sensor';
-        } else {
-          el.sensorBadge.textContent = '📱 Sensor desligado';
-          el.sensorBadge.className = 'text-[11px] font-extrabold text-slate-300 truncate';
-          el.btnRequestSensor.textContent = 'Ativar sensor';
-        }
-      }
-
-      async function activateCamera() {
-        unlockAudio();
-        if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
-          showToast('Câmara não disponível neste dispositivo. A usar Modo Treino.', 'warn');
-          activateTrainMode();
-          return;
-        }
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: 'environment' } },
-            audio: false
-          });
-          el.camVideo.srcObject = stream;
-          await el.camVideo.play().catch(() => {});
-          state.camActive = true;
-          state.mode = 'cam';
-          startRealSensors();
-          showToast('Câmara ligada!', 'ok');
-          updateUI();
-        } catch {
-          showToast('Não foi possível abrir a câmara. A voltar ao Modo Treino.', 'warn');
-          activateTrainMode();
-        }
-      }
-
-      function activateTrainMode() {
-        try {
-          if (el.camVideo.srcObject) {
-            el.camVideo.srcObject.getTracks().forEach(t => t.stop());
-            el.camVideo.srcObject = null;
-          }
-        } catch {}
-        stopRealSensors();
-        state.camActive = false;
-        state.mode = 'train';
-        syncHandlesToTrain();
-        updateUI();
-      }
-
-      function isRealSensorActive() {
-        return state.mode === 'cam' && (state.sensorStatus === 'motion' || state.sensorStatus === 'orientation');
-      }
-
-      function getActiveSideDeg() {
-        if (state.mode === 'train') return state.trainTilt;
-        return isRealSensorActive() ? state.sideDeg : 0;
-      }
-
-      function getActiveFbDeg() {
-        if (state.mode === 'train') return state.trainFb;
-        return isRealSensorActive() ? state.fbDeg : 0;
-      }
-
-      // =========================================================================
-      // 5. CÁLCULO DO ÂNGULO DO TUBO (COMPENSADO POR sideDeg)
-      // =========================================================================
-      function getTubeLean() {
-        const w = el.canvas.width || 1;
-        const h = el.canvas.height || 1;
-        const dx = (state.topPt.x - state.botPt.x) * w;
-        const dy = (state.botPt.y - state.topPt.y) * h;
-        const visualRightDeg = Math.atan2(dx, Math.max(1, dy)) * (180 / Math.PI);
-        const compensatedRight = visualRightDeg - getActiveSideDeg();
-        return state.toeSide === 'right' ? compensatedRight : -compensatedRight;
-      }
-
-      function syncHandlesToTrain() {
-        const deg = (state.toeSide === 'right' ? state.trainAngle : -state.trainAngle) + state.trainTilt;
-        const rad = deg * Math.PI / 180;
-        const aspect = (el.canvas.width && el.canvas.height) ? (el.canvas.width / el.canvas.height) : 0.85;
-        const bx = 0.5;
-        const by = 0.74;
-        const lenY = 0.46;
-        state.botPt = { x: bx, y: by };
-        state.topPt = {
-          x: Math.max(0.08, Math.min(0.92, bx + (Math.sin(rad) * lenY) / aspect)),
-          y: Math.max(0.08, Math.min(0.92, by - Math.cos(rad) * lenY))
-        };
-      }
-
-      // =========================================================================
-      // 6. CONFETIS LEVES
-      // =========================================================================
-      function launchConfetti() {
-        const colors = ['#22c55e', '#38bdf8', '#f59e0b', '#a855f7', '#ef4444', '#ffffff'];
-        state.confetti = [];
-        for (let i = 0; i < 60; i++) {
-          state.confetti.push({
-            x: 0.5 + (Math.random() - 0.5) * 0.35,
-            y: 0.4 + (Math.random() - 0.5) * 0.15,
-            vx: (Math.random() - 0.5) * 0.016,
-            vy: -Math.random() * 0.02 - 0.005,
-            size: Math.random() * 6 + 4,
-            rot: Math.random() * Math.PI * 2,
-            vrot: (Math.random() - 0.5) * 0.25,
-            color: colors[Math.floor(Math.random() * colors.length)],
-            life: 1
-          });
-        }
-      }
-
-      // =========================================================================
-      // 7. ATUALIZAÇÃO DA INTERFACE
-      // =========================================================================
-      function checkLandscapeBanner() {
-        const isPhoneLandscape = window.innerHeight < 480 && window.innerWidth > window.innerHeight;
-        el.landscapeBanner.classList.toggle('hidden', !isPhoneLandscape || state.landscapeDismissed);
-      }
-
-      function updateUI() {
-        checkLandscapeBanner();
-
-        // Toggle Treino / Câmara
-        const segOn = 'px-2.5 py-1 rounded-full text-[11px] font-black transition bg-emerald-500 text-slate-950';
-        const segOff = 'px-2.5 py-1 rounded-full text-[11px] font-bold transition text-slate-400 hover:text-white';
-        el.btnModeTrain.className = state.mode === 'train' ? segOn : segOff;
-        el.btnModeCam.className = state.mode === 'cam' ? segOn : segOff;
-
-        // Som
-        el.btnAudio.textContent = state.audioOn ? '🔊' : '🔇';
-        el.btnAudio.className = `w-8 h-8 rounded-full border flex items-center justify-center text-sm active:scale-95 transition ${state.audioOn ? 'bg-slate-800 border-emerald-500/60' : 'bg-slate-950 border-slate-700 opacity-60'}`;
-
-        // Passos
-        el.stepTabs.forEach(tab => {
-          const s = Number(tab.dataset.step);
-          if (s === state.step) {
-            tab.className = 'step-tab h-[26px] rounded-lg text-[11px] font-black whitespace-nowrap truncate transition bg-emerald-500 text-slate-950 shadow';
-          } else if (s < state.step) {
-            tab.className = 'step-tab h-[26px] rounded-lg text-[11px] font-extrabold whitespace-nowrap truncate transition bg-slate-800 text-emerald-300 border border-slate-700';
-          } else {
-            tab.className = 'step-tab h-[26px] rounded-lg text-[11px] font-bold whitespace-nowrap truncate transition bg-slate-950 text-slate-400 border border-slate-800';
-          }
-        });
-
-        // Painéis inferiores
-        el.panelStep1.classList.toggle('hidden', state.step !== 1);
-        el.panelStep2.classList.toggle('hidden', state.step !== 2);
-        el.panelStep3.classList.toggle('hidden', state.step !== 3);
-        el.panelStep4.classList.toggle('hidden', state.step !== 4);
-
-        // Elementos no palco
-        el.stageStatusBanner.classList.toggle('hidden', state.step !== 3);
-        el.stageTip.classList.toggle('hidden', state.step !== 2 && state.step !== 3);
-
-        // Passo 1
-        el.s1TrainControls.classList.toggle('hidden', state.mode !== 'train');
-        updateSensorUI();
-        const toeAct = 'min-h-[40px] px-2 rounded-xl border text-xs font-black transition active:scale-95 bg-sky-500 border-sky-300 text-slate-950';
-        const toeIdle = 'min-h-[40px] px-2 rounded-xl border text-xs font-bold transition active:scale-95 bg-slate-900 border-slate-700 text-slate-300';
-        el.btnToeLeft.className = state.toeSide === 'left' ? toeAct : toeIdle;
-        el.btnToeRight.className = state.toeSide === 'right' ? toeAct : toeIdle;
-
-        // Passo 2 (se já existir posição da sapatilha antiga guardada)
-        if (state.savedRef) {
-          el.s2ExistingRef.classList.remove('hidden');
-          el.s2ExistingText.textContent = `✅ Guardada: ${fmtDeg(state.savedRef.angle)}`;
-        } else {
-          el.s2ExistingRef.classList.add('hidden');
-        }
-
-        // Passo 3
-        el.s3SimBar.classList.toggle('hidden', state.mode !== 'train');
-
-        // Passo 4
-        el.btnInspectTube.textContent = state.inspectingTube ? '📋 Ver lista' : '👁️ Ver tubo';
-        const allDone = !el.s4DoneCard.classList.contains('hidden');
-        el.s4CheckList.classList.toggle('hidden', state.inspectingTube || allDone);
-      }
-
-      function updateStep3Feedback(currentAngle) {
-        const target = state.savedRef ? state.savedRef.angle : 0;
-        const diff = currentAngle - target; // + = inclinado para a frente, - = para trás
-        const absD = Math.abs(diff);
-
-        // Bips tipo sensor de estacionamento ao arrastar
-        const now = performance.now();
-        if (state.dragging) {
-          const interval = absD <= TOLERANCE ? 250 : Math.max(180, Math.min(800, absD * 240));
-          if (now - state.lastBeepTime > interval) {
-            state.lastBeepTime = now;
-            playBeep(absD <= TOLERANCE ? 1100 : 520, 0.05, 0.07);
-          }
-        }
-
-        el.s3WrongAlert.classList.toggle('hidden', !state.wrongDirAlert);
-
-        // 1. ESTÁ CERTINHO (<= 0.5°)
-        if (absD <= TOLERANCE) {
-          el.stageStatusBox.className = 'px-4 py-1.5 rounded-xl text-center text-sm font-black shadow-lg border bg-emerald-500 text-slate-950 border-emerald-300';
-          el.stageStatusBox.textContent = '🟢 ESTÁ CERTINHO!';
-
-          el.s3StepLine1.className = 'text-xs font-black text-emerald-400 leading-snug';
-          el.s3StepLine1.textContent = 'O tubo está igual à sapatilha antiga!';
-          el.s3StepLine2.className = 'text-xs font-bold text-slate-200 leading-snug';
-          el.s3StepLine2.textContent = 'Já não precisas de rodar mais.';
-
-          el.svgFrontG.classList.remove('screw-pulse');
-          el.svgBackG.classList.remove('screw-pulse');
-          el.svgFrontR.setAttribute('fill', '#064e3b');
-          el.svgFrontR.setAttribute('stroke', '#22c55e');
-          el.svgFrontT.setAttribute('fill', '#4ade80');
-          el.svgFrontT.textContent = '✓ OK';
-          el.svgBackR.setAttribute('fill', '#064e3b');
-          el.svgBackR.setAttribute('stroke', '#22c55e');
-          el.svgBackT.setAttribute('fill', '#4ade80');
-          el.svgBackT.textContent = '✓ OK';
-
-          el.btnStep3Next.className = 'w-full min-h-[42px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/25 active:scale-[0.98] transition';
-
-          if (state.lastVoiceState !== 'ok') {
-            state.lastVoiceState = 'ok';
-            state.wrongDirAlert = false;
-            playHappySound();
-            speakPT('Está certinho! Podes ir para o passo acabar.');
-          }
-          return;
-        }
-
-        const leaningFront = diff > 0;
-        const turnDesc = absD > 2.2 ? '1/2 volta (devagar)' : (absD > 1.0 ? '1/4 de volta (12h → 3h)' : '1/8 de volta (um bocadinho)');
-
-        el.stageStatusBox.className = 'px-4 py-1.5 rounded-xl text-center text-xs sm:text-sm font-black shadow-lg border bg-amber-500/95 text-slate-950 border-amber-300';
-        el.stageStatusBox.textContent = leaningFront
-          ? `🟠 INCLINADO PARA A FRENTE (${fmtDeg(absD)})`
-          : `🟠 INCLINADO PARA TRÁS (${fmtDeg(absD)})`;
-
-        el.svgFrontG.classList.add('screw-pulse');
-        el.svgBackG.classList.add('screw-pulse');
-        el.btnStep3Next.className = 'w-full min-h-[42px] rounded-xl bg-slate-800 border border-slate-600 text-slate-200 font-black text-xs shadow active:scale-[0.98] transition';
-
-        if (leaningFront) {
-          el.s3StepLine1.className = 'text-[11px] font-black text-amber-400 leading-snug';
-          el.s3StepLine1.textContent = `1. Desaperta o de trás ${turnDesc}`;
-          el.s3StepLine2.className = 'text-[11px] font-black text-emerald-400 leading-snug';
-          el.s3StepLine2.textContent = `2. Aperta o da frente ${turnDesc}`;
-
-          el.svgFrontR.setAttribute('fill', '#064e3b');
-          el.svgFrontR.setAttribute('stroke', '#22c55e');
-          el.svgFrontT.setAttribute('fill', '#4ade80');
-          el.svgFrontT.textContent = '↻ Apertar';
-
-          el.svgBackR.setAttribute('fill', '#78350f');
-          el.svgBackR.setAttribute('stroke', '#f59e0b');
-          el.svgBackT.setAttribute('fill', '#fbbf24');
-          el.svgBackT.textContent = '↺ Desapertar';
-
-          if (state.lastVoiceState !== 'front') {
-            state.lastVoiceState = 'front';
-            speakPT('Inclinado para a frente. Desaperta o parafuso de trás e aperta o da frente.');
-          }
-        } else {
-          el.s3StepLine1.className = 'text-[11px] font-black text-amber-400 leading-snug';
-          el.s3StepLine1.textContent = `1. Desaperta o da frente ${turnDesc}`;
-          el.s3StepLine2.className = 'text-[11px] font-black text-emerald-400 leading-snug';
-          el.s3StepLine2.textContent = `2. Aperta o de trás ${turnDesc}`;
-
-          el.svgFrontR.setAttribute('fill', '#78350f');
-          el.svgFrontR.setAttribute('stroke', '#f59e0b');
-          el.svgFrontT.setAttribute('fill', '#fbbf24');
-          el.svgFrontT.textContent = '↺ Desapertar';
-
-          el.svgBackR.setAttribute('fill', '#064e3b');
-          el.svgBackR.setAttribute('stroke', '#22c55e');
-          el.svgBackT.setAttribute('fill', '#4ade80');
-          el.svgBackT.textContent = '↻ Apertar';
-
-          if (state.lastVoiceState !== 'back') {
-            state.lastVoiceState = 'back';
-            speakPT('Inclinado para trás. Desaperta o parafuso da frente e aperta o de trás.');
-          }
-        }
-      }
-
-      // =========================================================================
-      // 8. DESENHO NO CANVAS (RESIZEOBSERVER + DPR ATÉ 2)
-      // =========================================================================
-      function resizeCanvas() {
-        try {
-          const rect = el.stageWrap.getBoundingClientRect();
-          if (rect.width > 0 && rect.height > 0) {
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            const nw = Math.round(rect.width * dpr);
-            const nh = Math.round(rect.height * dpr);
-            if (el.canvas.width !== nw || el.canvas.height !== nh) {
-              el.canvas.width = nw;
-              el.canvas.height = nh;
-              bufferCanvas.width = nw;
-              bufferCanvas.height = nh;
-              if (state.mode === 'train') syncHandlesToTrain();
-      // Passo 1: Nível de bolha 2D (Lado + Frente/Trás)
-      function drawBubbleLevel(w, h) {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const side = getActiveSideDeg();
-        const fb = getActiveFbDeg();
-        const ok = Math.abs(side) <= 2.5 && Math.abs(fb) <= 2.5;
-
-        ctx.fillStyle = '#090f1d';
-        ctx.fillRect(0, 0, w, h);
-
-        // Linhas cruzadas subtis
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
-        ctx.lineWidth = 1 * dpr;
-        ctx.beginPath();
-        ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h);
-        ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
-        ctx.stroke();
-
-        const cx = w / 2;
-        const cy = h * 0.43;
-        const r = Math.min(w, h) * 0.27;
-
-        // Aro exterior
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.fillStyle = '#0f172a';
-        ctx.fill();
-        ctx.lineWidth = 3 * dpr;
-        ctx.strokeStyle = ok ? '#22c55e' : '#334155';
-        ctx.stroke();
-
-        // Alvo central (zona verde <= 2.5°)
-        ctx.beginPath();
-        ctx.arc(cx, cy, r * 0.32, 0, Math.PI * 2);
-        ctx.fillStyle = ok ? 'rgba(34, 197, 94, 0.22)' : 'rgba(148, 163, 184, 0.08)';
-        ctx.fill();
-        ctx.lineWidth = 2 * dpr;
-        ctx.strokeStyle = ok ? '#22c55e' : '#475569';
-        ctx.stroke();
-
-        // Bolha 2D (Lado no eixo X, Frente/Trás no eixo Y)
-        const maxOff = r * 0.72;
-        const offX = Math.max(-maxOff, Math.min(maxOff, (side / 15) * maxOff));
-        const offY = Math.max(-maxOff, Math.min(maxOff, (fb / 15) * maxOff));
-        ctx.beginPath();
-        ctx.arc(cx + offX, cy + offY, r * 0.19, 0, Math.PI * 2);
-        ctx.fillStyle = ok ? '#22c55e' : '#f59e0b';
-        ctx.fill();
-        ctx.lineWidth = 2.5 * dpr;
-        ctx.strokeStyle = '#ffffff';
-        ctx.stroke();
-
-        // Dica clara de direção em português simples
-        let hint = '✅ Telemóvel direitinho!';
-        if (!ok) {
-          if (Math.abs(side) >= Math.abs(fb)) {
-            hint = side > 0 ? 'Inclina um pouco para a esquerda' : 'Inclina um pouco para a direita';
-          } else {
-            hint = fb > 0 ? 'Põe o topo um pouco mais para a frente' : 'Põe o topo um pouco mais para trás';
-          }
-        }
-
-        ctx.textAlign = 'center';
-        ctx.fillStyle = ok ? '#4ade80' : '#fbbf24';
-        ctx.font = `900 ${14.5 * dpr}px system-ui, sans-serif`;
-        ctx.fillText(hint, cx, cy + r + 28 * dpr);
-
-        ctx.fillStyle = '#cbd5e1';
-        ctx.font = `700 ${12 * dpr}px system-ui, sans-serif`;
-        ctx.fillText(`Lado: ${fmtDeg(side)}   •   Frente/Trás: ${fmtDeg(fb)}`, cx, cy + r + 48 * dpr);
-
-        el.btnStep1Next.className = ok
-          ? 'flex-1 min-h-[44px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shadow-lg active:scale-[0.98] transition'
-          : 'flex-1 min-h-[44px] rounded-xl bg-slate-800 border border-slate-600 text-slate-200 font-black text-sm active:scale-[0.98] transition';
-      }
-
-      // Modelo visual realista no Modo Treino
-      function drawTrainScene(tctx, w, h) {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        tctx.fillStyle = '#090f1d';
-        tctx.fillRect(0, 0, w, h);
-
-        // Grelha subtil
-        tctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
-        tctx.lineWidth = 1;
-        const step = Math.max(24, Math.round(w / 9));
-        for (let x = 0; x < w; x += step) {
-          tctx.beginPath(); tctx.moveTo(x, 0); tctx.lineTo(x, h); tctx.stroke();
-        }
-        for (let y = 0; y < h; y += step) {
-          tctx.beginPath(); tctx.moveTo(0, y); tctx.lineTo(w, y); tctx.stroke();
-        }
-
-        // Chão plano
-        const floorY = h * 0.86;
-        tctx.fillStyle = '#1e293b';
-        tctx.fillRect(0, floorY, w, h - floorY);
-        tctx.strokeStyle = '#475569';
-        tctx.lineWidth = 2 * dpr;
-        tctx.beginPath(); tctx.moveTo(0, floorY); tctx.lineTo(w, floorY); tctx.stroke();
-
-        const bx = w * 0.5;
-        const by = h * 0.74;
-        const tubeLen = h * 0.46;
-        const dir = state.toeSide === 'right' ? 1 : -1;
-        const deg = (state.toeSide === 'right' ? state.trainAngle : -state.trainAngle) + state.trainTilt;
-        const rad = deg * Math.PI / 180;
-
-        // Sapatilha pousada no chão
-        tctx.save();
-        tctx.translate(bx, floorY);
-        tctx.scale(dir, 1);
-
-        // Sola
-        tctx.fillStyle = '#f8fafc';
-        tctx.beginPath();
-        tctx.roundRect(-w * 0.11, -h * 0.04, w * 0.34, h * 0.04, 7 * dpr);
-        tctx.fill();
-
-        // Corpo da sapatilha
-        tctx.fillStyle = state.step === 2 ? '#475569' : '#0284c7';
-        tctx.beginPath();
-        tctx.moveTo(-w * 0.10, -h * 0.036);
-        tctx.lineTo(-w * 0.095, -h * 0.12);
-        tctx.lineTo(w * 0.05, -h * 0.12);
-        tctx.quadraticCurveTo(w * 0.18, -h * 0.09, w * 0.22, -h * 0.036);
-        tctx.closePath();
-        tctx.fill();
-        tctx.strokeStyle = '#cbd5e1';
-        tctx.lineWidth = 1.6 * dpr;
-        tctx.stroke();
-        tctx.restore();
-
-        // Ligação dos 4 parafusos + Tubo reto metálico + Joelho
-        tctx.save();
-        tctx.translate(bx, by);
-        tctx.rotate(rad);
-
-        // Peça dos 4 parafusos no pé
-        tctx.fillStyle = '#64748b';
-        tctx.beginPath();
-        tctx.roundRect(-w * 0.05, -h * 0.025, w * 0.10, h * 0.05, 5 * dpr);
-        tctx.fill();
-
-        // Tubo metálico reto
-        const grad = tctx.createLinearGradient(-w * 0.028, 0, w * 0.028, 0);
-        grad.addColorStop(0, '#475569');
-        grad.addColorStop(0.5, '#e2e8f0');
-        grad.addColorStop(1, '#334155');
-        tctx.fillStyle = grad;
-        tctx.fillRect(-w * 0.026, -tubeLen, w * 0.052, tubeLen);
-
-        // Joelho no topo
-        tctx.fillStyle = '#1e293b';
-        tctx.strokeStyle = '#94a3b8';
-        tctx.lineWidth = 2 * dpr;
-        tctx.beginPath();
-        tctx.roundRect(-w * 0.068, -tubeLen - h * 0.085, w * 0.136, h * 0.10, 9 * dpr);
-        tctx.fill();
-        tctx.stroke();
-
-        // Eixo do joelho
-        tctx.fillStyle = '#38bdf8';
-        tctx.beginPath();
-        tctx.arc(0, -tubeLen - h * 0.035, w * 0.016, 0, Math.PI * 2);
-        tctx.fill();
-        tctx.restore();
-      }
-
-      // Guias, pontos CIMA/BAIXO e Lupa 2.5x
-      function drawGuidesAndLoupe(w, h) {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const tx = state.topPt.x * w;
-        const ty = state.topPt.y * h;
-        const bx = state.botPt.x * w;
-        const by = state.botPt.y * h;
-
-        // Linha fantasma verde da sapatilha antiga (Passos 3 e 4)
-        if (state.savedRef && (state.step === 3 || state.step === 4)) {
-          const gDeg = (state.toeSide === 'right' ? state.savedRef.angle : -state.savedRef.angle) + getActiveSideDeg();
-          const gRad = gDeg * Math.PI / 180;
-          const len = h * 0.58;
-          ctx.save();
-          ctx.strokeStyle = 'rgba(34, 197, 94, 0.75)';
-          ctx.lineWidth = 3 * dpr;
-          ctx.setLineDash([8 * dpr, 5 * dpr]);
-          ctx.beginPath();
-          ctx.moveTo(bx, by);
-          ctx.lineTo(bx + Math.sin(gRad) * len, by - Math.cos(gRad) * len);
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        // Linha sobre o tubo
-        const target = state.savedRef ? state.savedRef.angle : 0;
-        const isGreen = (state.step === 3 || state.step === 4) && Math.abs(getTubeLean() - target) <= TOLERANCE;
-        ctx.save();
-        ctx.strokeStyle = isGreen ? '#22c55e' : '#38bdf8';
-        ctx.lineWidth = 4 * dpr;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(tx, ty);
-        ctx.lineTo(bx, by);
-        ctx.stroke();
-        ctx.restore();
-
-        // Pontos CIMA (azul/ciano) e BAIXO (roxo)
-        const drawHandle = (x, y, label, color, active) => {
-          const r = (active ? 24 : 20) * dpr;
-          ctx.save();
-          ctx.fillStyle = color;
-          ctx.beginPath();
-          ctx.arc(x, y, r, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 2.5 * dpr;
-          ctx.stroke();
-
-          ctx.fillStyle = '#0f172a';
-          ctx.font = `900 ${9 * dpr}px system-ui, sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(label, x, y);
-          ctx.restore();
-        };
-
-        drawHandle(tx, ty, 'CIMA', '#38bdf8', state.dragging === 'top');
-        drawHandle(bx, by, 'BAIXO', '#a855f7', state.dragging === 'bot');
-
-        // Lupa 2.5x enquanto arrasta
-        if (state.dragging) {
-          const pt = state.dragging === 'top' ? { x: tx, y: ty } : { x: bx, y: by };
-          const loupeR = 46 * dpr;
-          const zoom = 2.5;
-          let lx = pt.x;
-          let ly = pt.y - loupeR - 36 * dpr;
-          if (ly - loupeR < 10 * dpr) {
-            ly = pt.y;
-            lx = pt.x < w / 2 ? pt.x + loupeR + 36 * dpr : pt.x - loupeR - 36 * dpr;
-          }
-          lx = Math.max(loupeR + 8 * dpr, Math.min(w - loupeR - 8 * dpr, lx));
-          ly = Math.max(loupeR + 8 * dpr, Math.min(h - loupeR - 8 * dpr, ly));
-
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(lx, ly, loupeR, 0, Math.PI * 2);
-          ctx.closePath();
-          ctx.clip();
-
-          const srcSize = (loupeR * 2) / zoom;
-          ctx.drawImage(
-            bufferCanvas,
-            pt.x - srcSize / 2, pt.y - srcSize / 2, srcSize, srcSize,
-            lx - loupeR, ly - loupeR, loupeR * 2, loupeR * 2
-          );
-
-          // Mira em cruz
-          ctx.strokeStyle = state.dragging === 'top' ? '#38bdf8' : '#a855f7';
-          ctx.lineWidth = 1.8 * dpr;
-          ctx.beginPath();
-          ctx.moveTo(lx - 14 * dpr, ly); ctx.lineTo(lx + 14 * dpr, ly);
-          ctx.moveTo(lx, ly - 14 * dpr); ctx.lineTo(lx, ly + 14 * dpr);
-          ctx.stroke();
-          ctx.restore();
-
-          ctx.save();
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 3 * dpr;
-          ctx.beginPath();
-          ctx.arc(lx, ly, loupeR, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-        }
-      }
-
-      function drawConfetti(w, h) {
-        if (state.confetti.length === 0) return;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        for (let i = state.confetti.length - 1; i >= 0; i--) {
-          const p = state.confetti[i];
-          p.x += p.vx;
-          p.y += p.vy;
-          p.vy += 0.00055;
-          p.rot += p.vrot;
-          p.life -= 0.011;
-          if (p.life <= 0) {
-            state.confetti.splice(i, 1);
-            continue;
-          }
-          ctx.save();
-          ctx.globalAlpha = Math.max(0, p.life);
-          ctx.translate(p.x * w, p.y * h);
-          ctx.rotate(p.rot);
-          ctx.fillStyle = p.color;
-          ctx.fillRect(-p.size * dpr / 2, -p.size * dpr / 2, p.size * dpr, p.size * dpr * 0.6);
-          ctx.restore();
-        }
-      }
-
-      // Loop principal a 60fps
-      function loop() {
-        if (state.mode === 'train' && Math.abs(state.trainTargetAngle - state.trainAngle) > 0.005) {
-          state.trainAngle += (state.trainTargetAngle - state.trainAngle) * 0.16;
-          if (!state.dragging) syncHandlesToTrain();
-        }
-
-        const w = el.canvas.width;
-        const h = el.canvas.height;
-        if (w > 0 && h > 0) {
-          if (state.step === 1) {
-            drawBubbleLevel(w, h);
-          } else {
-            if (state.mode === 'cam' && state.camActive && el.camVideo.readyState >= 2) {
-              const sw = el.camVideo.videoWidth;
-              const sh = el.camVideo.videoHeight;
-              if (sw > 0 && sh > 0) {
-                const scale = Math.max(w / sw, h / sh);
-                bctx.drawImage(el.camVideo, (w - sw * scale) / 2, (h - sh * scale) / 2, sw * scale, sh * scale);
-              }
-            } else {
-              drawTrainScene(bctx, w, h);
-            }
-            ctx.drawImage(bufferCanvas, 0, 0);
-            drawGuidesAndLoupe(w, h);
-            drawConfetti(w, h);
-
-            const angle = getTubeLean();
-            if (state.step === 2) {
-              el.s2AngleText.textContent = fmtDeg(angle);
-            } else if (state.step === 3) {
-              updateStep3Feedback(angle);
-            } else if (state.step === 4) {
-              const target = state.savedRef ? state.savedRef.angle : 0;
-              const ok = Math.abs(angle - target) <= TOLERANCE;
-              el.s4LiveStatus.textContent = ok ? '🟢 O tubo continua verde!' : '🟠 Atenção: o tubo mexeu um pouco!';
-              el.s4LiveStatus.className = `text-xs font-black truncate ${ok ? 'text-emerald-400' : 'text-amber-400'}`;
-            }
-          }
-        }
-        requestAnimationFrame(loop);
-      }
-
-      // =========================================================================
-      // 9. POINTER EVENTS NO CANVAS
-      // =========================================================================
-      function getNormPos(e) {
-        const rect = el.canvas.getBoundingClientRect();
-        return {
-          x: Math.max(0.05, Math.min(0.95, (e.clientX - rect.left) / Math.max(1, rect.width))),
-          y: Math.max(0.05, Math.min(0.95, (e.clientY - rect.top) / Math.max(1, rect.height)))
-        };
-      }
-
-      el.canvas.addEventListener('pointerdown', (e) => {
-        if (state.step === 1) return;
-        unlockAudio();
-        const p = getNormPos(e);
-        const dTop = Math.hypot(p.x - state.topPt.x, p.y - state.topPt.y);
-        const dBot = Math.hypot(p.x - state.botPt.x, p.y - state.botPt.y);
-        if (dTop < 0.16 || dBot < 0.16) {
-          state.dragging = dTop <= dBot ? 'top' : 'bot';
-          try { el.canvas.setPointerCapture(e.pointerId); } catch {}
-        }
-      });
-
-      el.canvas.addEventListener('pointermove', (e) => {
-        if (!state.dragging) return;
-        const p = getNormPos(e);
-        if (state.dragging === 'top') state.topPt = p;
-        else state.botPt = p;
-      });
-
-      function endDrag(e) {
-        if (state.dragging) {
-          state.dragging = null;
-          try { el.canvas.releasePointerCapture(e.pointerId); } catch {}
-        }
-      }
-      el.canvas.addEventListener('pointerup', endDrag);
-      el.canvas.addEventListener('pointercancel', endDrag);
-
-      // =========================================================================
-      // 10. EVENTOS E NAVEGAÇÃO
-      // =========================================================================
-      function goStep(n) {
-        state.step = n;
-        state.inspectingTube = false;
-        if (n === 3) state.lastVoiceState = '';
-        if (state.mode === 'train') {
-          if (n === 2) {
-            state.trainTargetAngle = state.trainOldAngle;
-            state.trainAngle = state.trainOldAngle;
-          } else if (n === 3 && Math.abs(state.trainTargetAngle - state.trainOldAngle) < 0.05) {
-            state.trainTargetAngle = state.trainOldAngle + 2.0;
-            state.trainAngle = state.trainOldAngle + 2.0;
-          }
-          syncHandlesToTrain();
-        }
-        updateUI();
-        resizeCanvas();
-      }
-
-      el.btnDismissLandscape.addEventListener('click', () => {
-        state.landscapeDismissed = true;
-        checkLandscapeBanner();
-      });
-      window.addEventListener('resize', checkLandscapeBanner);
-
-      el.btnModeTrain.addEventListener('click', activateTrainMode);
-      el.btnModeCam.addEventListener('click', activateCamera);
-      el.btnAudio.addEventListener('click', () => {
-        state.audioOn = !state.audioOn;
-        if (state.audioOn) { unlockAudio(); playBeep(880, 0.06); }
-        updateUI();
-      });
-
-      el.stepTabs.forEach(tab => {
-        tab.addEventListener('click', () => goStep(Number(tab.dataset.step)));
-      });
-
-      // Passo 1
-      el.sliderTilt.addEventListener('input', (e) => {
-        state.trainTilt = parseFloat(e.target.value) || 0;
-      });
-      el.btnAutoStraight.addEventListener('click', () => {
-        state.trainTilt = 0;
-        state.trainFb = 0;
-        el.sliderTilt.value = '0';
-        playBeep(960, 0.06);
-      });
-      el.btnRequestSensor.addEventListener('click', () => {
-        unlockAudio();
-        startRealSensors();
-      });
-      el.btnContinueNoSensor.addEventListener('click', () => {
-        stopRealSensors();
-        state.sensorStatus = 'bypassed';
-        updateSensorUI();
-        goStep(2);
-      });
-      el.btnSkipLevel.addEventListener('click', () => {
-        unlockAudio();
-        goStep(2);
-      });
-      el.btnToeLeft.addEventListener('click', () => {
-        state.toeSide = 'left';
-        if (state.mode === 'train') syncHandlesToTrain();
-        updateUI();
-      });
-      el.btnToeRight.addEventListener('click', () => {
-        state.toeSide = 'right';
-        if (state.mode === 'train') syncHandlesToTrain();
-        updateUI();
-      });
-      el.btnStep1Next.addEventListener('click', () => {
-        unlockAudio();
-        goStep(2);
-      });
-
-      // Passo 2
-      el.btnSaveOld.addEventListener('click', () => {
-        const ang = getTubeLean();
-        state.savedRef = { angle: ang, toeSide: state.toeSide };
-        persistRef(state.savedRef);
-        state.wrongDirAlert = false;
-        state.lastVoiceState = '';
-        playHappySound();
-        showToast('Posição da sapatilha antiga guardada!', 'ok');
-        goStep(3);
-      });
-      el.btnUseSavedRef.addEventListener('click', () => {
-        if (state.savedRef && state.savedRef.toeSide) state.toeSide = state.savedRef.toeSide;
-        state.wrongDirAlert = false;
-        state.lastVoiceState = '';
-        goStep(3);
-      });
-
-      // Passo 3 — Botões de simulação
-      function simulatePair(deltaDeg) {
-        const target = state.savedRef ? state.savedRef.angle : 0;
-        const beforeErr = Math.abs(state.trainTargetAngle - target);
-        state.trainTargetAngle = Number((state.trainTargetAngle + deltaDeg).toFixed(2));
-        const afterErr = Math.abs(state.trainTargetAngle - target);
-
-        if (afterErr > beforeErr + 0.15) {
-          state.wrongDirAlert = true;
-          playBeep(260, 0.2, 0.12);
-          speakPT('Opa! Rodaste ao contrário, troca o parafuso!');
-        } else {
-          state.wrongDirAlert = false;
-          if (afterErr > TOLERANCE) playBeep(760, 0.06);
-        }
-      }
-
-      // Soltar Trás / Apertar Frente empurra o tubo para trás (-0.65°)
-      el.btnSimLooseBack.addEventListener('click', () => simulatePair(-0.65));
-      // Soltar Frente / Apertar Trás empurra o tubo para a frente (+0.65°)
-      el.btnSimLooseFront.addEventListener('click', () => simulatePair(0.65));
-      el.btnSimNewShoe.addEventListener('click', () => {
-        const target = state.savedRef ? state.savedRef.angle : 0;
-        const offsets = [-2.3, -1.5, 1.6, 2.4];
-        state.trainTargetAngle = target + offsets[Math.floor(Math.random() * offsets.length)];
-        state.wrongDirAlert = false;
-        state.lastVoiceState = '';
-        showToast('Nova sapatilha calçada para praticar!', 'info');
-      });
-      el.btnStep3Next.addEventListener('click', () => goStep(4));
-
-      // Passo 4
-      el.btnInspectTube.addEventListener('click', () => {
-        state.inspectingTube = !state.inspectingTube;
-        updateUI();
-        resizeCanvas();
-      });
-
-      function onCheckChange() {
-        if (el.chk1.checked && el.chk2.checked && el.chk3.checked) {
-          el.s4CheckList.classList.add('hidden');
-          el.s4DoneCard.classList.remove('hidden');
-          launchConfetti();
-          playHappySound();
-          speakPT('Tudo pronto! Já podes dar uns passos devagar para testar.');
-        }
-      }
-      el.chk1.addEventListener('change', onCheckChange);
-      el.chk2.addEventListener('change', onCheckChange);
-      el.chk3.addEventListener('change', onCheckChange);
-
-      el.btnRestart.addEventListener('click', () => {
-        el.chk1.checked = false;
-        el.chk2.checked = false;
-        el.chk3.checked = false;
-        el.s4DoneCard.classList.add('hidden');
-        el.s4CheckList.classList.remove('hidden');
-        state.wrongDirAlert = false;
-        state.lastVoiceState = '';
-        goStep(1);
-      });
-
-      // Inicialização
-      window.addEventListener('load', () => {
-        updateUI();
-        resizeCanvas();
-        syncHandlesToTrain();
-        loop();
-      });
-    })();
-  </script>
+    }
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- Toque ----------
+  function getNormPos(e) {
+    const r = el.canvas.getBoundingClientRect();
+    return { x: Math.max(0.03, Math.min(0.97, (e.clientX - r.left)/r.width)), y: Math.max(0.03, Math.min(0.97, (e.clientY - r.top)/r.height)) };
+  }
+  let grab = { x:0, y:0 };
+  el.canvas.addEventListener('pointerdown', e => {
+    if (state.step === 1) return;
+    if (!state.frozen) return showToast('Primeiro toca em 📸 Medir.', 'info');
+    unlockAudio();
+    const p = getNormPos(e), r = el.canvas.getBoundingClientRect();
+    const dist = q => Math.hypot((p.x - q.x)*r.width, (p.y - q.y)*r.height);
+    const dT = dist(state.topPt), dB = dist(state.botPt);
+    if (Math.min(dT, dB) > 48) return;
+    state.dragging = dT <= dB ? 'top' : 'bot';
+    const q = state.dragging === 'top' ? state.topPt : state.botPt;
+    grab = { x: q.x - p.x, y: q.y - p.y };   // o ponto não "salta" para o dedo
+    state.placed[state.dragging] = true;
+    el.canvas.setPointerCapture(e.pointerId);
+  });
+  el.canvas.addEventListener('pointermove', e => {
+    if (!state.dragging) return;
+    const p = getNormPos(e), q = { x: p.x + grab.x, y: p.y + grab.y };
+    state[state.dragging === 'top' ? 'topPt' : 'botPt'] = q;
+  });
+  const endDrag = () => { state.dragging = null; maybeFinish(); };
+  el.canvas.addEventListener('pointerup', endDrag);
+  el.canvas.addEventListener('pointercancel', endDrag);
+
+  // ---------- Navegação ----------
+  function resetChecks() {
+    el.chk1.checked = el.chk3.checked = false;
+    el.s4DoneCard.classList.add('hidden');
+  }
+  // O passo 4 só termina com uma medição verde feita depois do aperto.
+  function maybeFinish() {
+    if (state.step !== 4 || !el.s4DoneCard.classList.contains('hidden')) return;
+    if (!(el.chk1.checked && el.chk3.checked)) return;
+    if (!isGreen()) return showToast('Falta medir: "Ver tubo", 📸 Medir e coloca os pontos.', 'warn');
+    el.s4DoneCard.classList.remove('hidden');
+    state.inspectingTube = false;
+    updateUI(); launchConfetti(); playHappySound(); buzz([100,60,100]);
+  }
+  function goStep(n) {
+    if (n > 1 && !ready()) { showToast('Primeiro liga a câmara e o giroscópio.', 'warn'); n = 1; }
+    if (n >= 3 && !state.savedRef) { showToast('Primeiro guarda a posição da sapatilha antiga.', 'warn'); n = 2; }
+    if (n !== state.step) { state.frozen = null; resetChecks(); }  // cada passo exige medição nova
+    state.step = n;
+    state.inspectingTube = false;
+    state.lastVoiceState = '';
+    state.wrongDirAlert = false;
+    if (state.savedRef && n >= 3) state.toeSide = state.savedRef.toeSide;
+    updateUI();
+  }
+
+  el.btnDismissLandscape.onclick = () => { state.landscapeDismissed = true; checkLandscapeBanner(); };
+  window.addEventListener('resize', checkLandscapeBanner);
+  el.btnStart.onclick = start;
+  el.btnFreeze.onclick = toggleFreeze;
+  el.btnAudio.onclick = () => { state.audioOn = !state.audioOn; if (state.audioOn) playBeep(); else window.speechSynthesis?.cancel(); updateUI(); };
+  el.stepTabs.forEach(t => t.onclick = () => goStep(+t.dataset.step));
+  el.btnToeLeft.onclick = () => { state.toeSide = 'left'; updateUI(); };
+  el.btnToeRight.onclick = () => { state.toeSide = 'right'; updateUI(); };
+  el.btnStep1Next.onclick = () => { unlockAudio(); keepAwake(); goStep(2); };
+  el.btnSaveOld.onclick = () => {
+    if (!measured()) return showToast('Primeiro tira a foto e coloca CIMA e BAIXO.', 'warn');
+    state.savedRef = { angle: getTubeLean(), toeSide: state.toeSide };
+    persistRef(state.savedRef);
+    playHappySound(); buzz(100);
+    showToast('Posição da sapatilha antiga guardada!', 'ok');
+    goStep(3);
+  };
+  el.btnUseSavedRef.onclick = () => goStep(3);
+
+  el.btnStep3Next.onclick = () => {
+    if (!isGreen()) return showToast('Ainda não está verde.', 'warn');
+    goStep(4);
+  };
+  el.btnInspectTube.onclick = () => { state.inspectingTube = !state.inspectingTube; updateUI(); };
+  el.chk1.onchange = el.chk3.onchange = maybeFinish;
+  el.btnRestart.onclick = () => { resetChecks(); goStep(1); };
+
+  // Ao sair da app liberta a câmara; ao voltar, liga-a de novo. Leituras antigas não contam.
+  document.addEventListener('visibilitychange', async () => {
+    if (!state.started) return;
+    state.samples = []; state.frozen = null;
+    if (document.hidden) stopCamera();
+    else { try { await openStream(); keepAwake(); } catch { showToast('Toca em "Ligar" no passo 1.', 'warn'); } }
+    updateUI();
+  });
+
+  initTheme();
+  state.savedRef = loadSavedRef();
+  new ResizeObserver(resizeCanvas).observe(el.stageWrap);
+  updateUI(); resizeCanvas(); loop();
+})();
+</script>
 </body>
 </html>
