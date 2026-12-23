@@ -78,7 +78,7 @@
     <div id="stageStatusBanner" class="hidden absolute top-2 left-2 right-2 z-10 pointer-events-none flex justify-center">
       <div id="stageStatusBox"></div>
     </div>
-    <button id="btnFreeze" type="button" class="hidden absolute right-2 bottom-11 z-10 min-h-[48px] px-4 rounded-full bg-white text-slate-950 text-sm font-black shadow-lg">📸 Medir</button>
+    <button id="btnFreeze" type="button" class="hidden absolute right-2 bottom-11 z-10 min-h-[48px] px-4 rounded-full bg-white text-slate-950 text-sm font-black shadow-lg">↺ Repor pontos</button>
     <div id="stageTip" class="hidden absolute bottom-2 left-1/2 -translate-x-1/2 z-10 pointer-events-none max-w-[94%]">
       <div class="px-3 py-1 rounded-full bg-slate-950/85 border border-slate-700 text-[11px] font-bold whitespace-nowrap truncate">
         Põe <span class="text-sky-400 font-black">CIMA</span> e <span class="text-purple-400 font-black">BAIXO</span> no tubo reto da perna
@@ -137,7 +137,7 @@
           <span class="text-[9px] font-extrabold text-slate-400">Não mexer nos lados (🔒)</span>
         </div>
         <div class="w-[57%] flex flex-col justify-center gap-1.5 min-w-0 bg-slate-900 border border-slate-700 rounded-xl p-2">
-          <div id="s3StepLine1" class="text-[11px] font-black text-amber-400">Toca em 📸 Medir</div>
+          <div id="s3StepLine1" class="text-[11px] font-black text-amber-400">Arrasta CIMA e BAIXO para o tubo</div>
           <div id="s3StepLine2" class="text-[11px] font-black text-emerald-400"></div>
           <p class="text-[10px] font-bold text-slate-300">🛡️ Se prender, não forces!</p>
         </div>
@@ -182,7 +182,8 @@
   const state = {
     step: 1, toeSide: 'right', audioOn: true, inspectingTube: false, landscapeDismissed: false,
     sideDeg: 0, fbDeg: 0, samples: [], noGyro: false, sensorsOn: false,
-    camActive: false, started: false, frozen: null,          // { img, side }
+    camActive: false, started: false, lock: null, readings: [], still: null,   // still: foto do passo 2 { img, side }
+    voiceCandidate: null,
     placed: { top:false, bot:false },
     topPt: { x:0.5, y:0.28 }, botPt: { x:0.5, y:0.74 }, dragging: null,
     savedRef: null, lastError: null, wrongDirAlert: false,
@@ -191,7 +192,7 @@
 
   const ctx = el.canvas.getContext('2d');
   const bufferCanvas = document.createElement('canvas');
-  const bctx = bufferCanvas.getContext('2d');
+  const bctx = bufferCanvas.getContext('2d', { willReadFrequently: true });
   if (!CanvasRenderingContext2D.prototype.roundRect) {
     CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
   }
@@ -336,7 +337,7 @@
     el.camVideo.srcObject = stream;
     await el.camVideo.play().catch(() => {});
     state.camActive = true;
-    stream.getVideoTracks()[0].addEventListener('ended', () => { state.camActive = false; state.frozen = null; updateUI(); });
+    stream.getVideoTracks()[0].addEventListener('ended', () => { state.camActive = false; unlock(); updateUI(); });
   }
   async function start() {
     unlockAudio();
@@ -354,38 +355,156 @@
     updateUI();
   }
 
-  // Foto + ângulo do telemóvel no MESMO instante. Cada foto exige colocar os dois pontos de novo.
-  const measured = () => !!state.frozen && state.placed.top && state.placed.bot;
-  function toggleFreeze() {
+  // ---------- Seguimento do tubo em tempo real ----------
+  // A pessoa marca o tubo uma vez; depois as duas margens são procuradas em cada imagem do vídeo.
+  const LINES = 40;
+  function unlock() { state.still = null; state.lock = null; state.readings = []; state.placed = { top:false, bot:false }; }
+  function resetPoints() { unlock(); state.topPt = { x:0.5, y:0.28 }; state.botPt = { x:0.5, y:0.74 }; updateUI(); }
+
+  // Passo 2: foto e ângulo do telemóvel no mesmo instante; os pontos ajustam-se com calma.
+  function takePhoto() {
     unlockAudio();
-    if (state.frozen) { state.frozen = null; updateUI(); return; }
     const v = el.camVideo;
     if (!state.camActive || v.readyState < 2) return showToast('A câmara ainda não está pronta.', 'warn');
-    if (!sensorOk()) return showToast('Sem leitura do giroscópio.', 'warn');
     const r = stillReading();
     if (!r) { buzz(200); return showToast('Segura o telemóvel quieto e tenta outra vez.', 'warn'); }
     if (Math.abs(r.fb) > 5 || Math.abs(r.side) > 15) { buzz(200); return showToast('Telemóvel inclinado. Endireita-o.', 'warn'); }
+    resetPoints();
     const img = document.createElement('canvas');
     img.width = v.videoWidth; img.height = v.videoHeight;
     img.getContext('2d').drawImage(v, 0, 0);
-    state.frozen = { img, side: r.side };
-    state.placed = { top:false, bot:false };
-    state.topPt = { x:0.5, y:0.28 }; state.botPt = { x:0.5, y:0.74 };
-    state.lastVoiceState = '';
+    state.still = { img, side: r.side };
     playBeep(1200, 0.08); buzz(60);
     showToast('Foto tirada. Coloca CIMA e BAIXO no tubo.', 'info');
     updateUI();
   }
+  const photoReady = () => !!state.still && state.placed.top && state.placed.bot;
+
+  function axis() {
+    const w = bufferCanvas.width, h = bufferCanvas.height;
+    const b = { x: state.botPt.x*w, y: state.botPt.y*h }, t = { x: state.topPt.x*w, y: state.topPt.y*h };
+    const L = Math.hypot(t.x - b.x, t.y - b.y), u = { x:(t.x - b.x)/L, y:(t.y - b.y)/L };
+    return { b, t, L, u, n: { x:-u.y, y:u.x } };   // n aponta para a direita do tubo
+  }
+  // Variação de brilho ao longo de linhas perpendiculares ao tubo, para offsets [-R, R].
+  function scan(a, R) {
+    const reach = R + 4, xs = [a.b.x, a.t.x], ys = [a.b.y, a.t.y];
+    const x0 = Math.max(0, Math.floor(Math.min(...xs) - reach)), x1 = Math.min(bufferCanvas.width, Math.ceil(Math.max(...xs) + reach));
+    const y0 = Math.max(0, Math.floor(Math.min(...ys) - reach)), y1 = Math.min(bufferCanvas.height, Math.ceil(Math.max(...ys) + reach));
+    const W = x1 - x0, H = y1 - y0;
+    if (W < 4 || H < 4) return null;
+    const d = bctx.getImageData(x0, y0, W, H).data;
+    const px = (x, y) => { const i = (y*W + x)*4; return 0.3*d[i] + 0.59*d[i+1] + 0.11*d[i+2]; };
+    const lum = (x, y) => {
+      x = Math.max(0, Math.min(W - 1.001, x - x0 - 0.5)); y = Math.max(0, Math.min(H - 1.001, y - y0 - 0.5));
+      const ix = x | 0, iy = y | 0, fx = x - ix, fy = y - iy;
+      return (px(ix, iy)*(1-fx) + px(ix+1, iy)*fx)*(1-fy) + (px(ix, iy+1)*(1-fx) + px(ix+1, iy+1)*fx)*fy;
+    };
+    return Array.from({ length: LINES }, (_, i) => {
+      const along = a.L*(0.06 + 0.88*i/(LINES-1));
+      const cx = a.b.x + a.u.x*along, cy = a.b.y + a.u.y*along;
+      const v = new Float32Array(2*R + 5);
+      for (let o = -R-2; o <= R+2; o++) v[o+R+2] = lum(cx + a.n.x*o, cy + a.n.y*o);
+      const g = new Float32Array(2*R + 1);
+      for (let k = 0; k <= 2*R; k++) g[k] = v[k+4] - v[k];
+      return { along, g };
+    });
+  }
+  function setAxis(a, c0, c1) {   // aplica a correção lateral, mantendo o comprimento
+    const w = bufferCanvas.width, h = bufferCanvas.height;
+    const b = { x: a.b.x + a.n.x*c0, y: a.b.y + a.n.y*c0 };
+    const dx = a.t.x + a.n.x*(c0 + c1*a.L) - b.x, dy = a.t.y + a.n.y*(c0 + c1*a.L) - b.y, k = a.L/Math.hypot(dx, dy);
+    state.botPt = { x: b.x/w, y: b.y/h };
+    state.topPt = { x: (b.x + dx*k)/w, y: (b.y + dy*k)/h };
+  }
+
+  // Procura o par de margens retas mais nítido perto da linha marcada (tolera imprecisão do dedo).
+  function acquire() {
+    const a = axis(), R = Math.round(bufferCanvas.width*0.12), M = 14, dpr = getDpr();
+    if (a.L < 60*dpr) return showToast('Afasta mais os pontos CIMA e BAIXO.', 'warn');
+    const lines = scan(a, R + M);
+    if (!lines) return;
+    let best = null;
+    for (let db = -M; db <= M; db += 2) for (let dt = -M; dt <= M; dt += 2) {
+      const sum = new Float32Array(2*R + 1);
+      lines.forEach(l => {
+        const shift = Math.round(db + (dt - db)*l.along/a.L) + M;
+        for (let k = 0; k <= 2*R; k++) sum[k] += l.g[k + shift];
+      });
+      let left = null, right = null;
+      for (let k = 0; k <= 2*R; k++) {
+        const o = k - R, v = sum[k]/LINES;
+        if (o < -4*dpr && (!left || Math.abs(v) > Math.abs(left.v))) left = { o, v };
+        if (o > 4*dpr && (!right || Math.abs(v) > Math.abs(right.v))) right = { o, v };
+      }
+      const score = (Math.abs(left.v) + Math.abs(right.v)) * Math.exp(-Math.abs(left.o + right.o)/(20*dpr));
+      if (!best || score > best.score) best = { score, db, dt, left, right };
+    }
+    const { left, right, db, dt } = best;
+    if (Math.abs(left.v) < 8 || Math.abs(right.v) < 8) return showToast('Não vejo bem o tubo. Melhora a luz ou o fundo.', 'warn');
+    const centre = (left.o + right.o)/2;
+    setAxis(a, db + centre, (dt - db)/a.L);
+    state.lock = { half: (right.o - left.o)/2, left: left.v, right: right.v, lastFit: 0, lastRun: 0 };
+    state.readings = [];
+    state.lastVoiceState = '';
+    playBeep(1200, 0.08); buzz(60);
+  }
+
+  function track() {
+    const lock = state.lock, now = performance.now();
+    if (!lock || state.dragging || now - lock.lastRun < 50) return;
+    lock.lastRun = now;
+    const a = axis(), S = Math.round(6*getDpr()), R = Math.ceil(lock.half + S + 1);
+    const lines = scan(a, R);
+    if (!lines) return;
+    const edge = (g, expected, ref) => {
+      const sign = Math.sign(ref), from = Math.max(1, Math.round(expected - S) + R), to = Math.min(2*R - 1, Math.round(expected + S) + R);
+      let k = -1, top = Math.abs(ref)*0.4;
+      for (let i = from; i <= to; i++) if (g[i]*sign > top && g[i]*sign >= g[i-1]*sign && g[i]*sign >= g[i+1]*sign) { top = g[i]*sign; k = i; }
+      if (k < 0) return null;
+      const p = g[k-1]*sign, q = g[k+1]*sign, d = p - 2*top + q;
+      return k - R + (d ? 0.5*(p - q)/d : 0);
+    };
+    let pts = [];
+    lines.forEach(l => {
+      const lo = edge(l.g, -lock.half, lock.left), hi = edge(l.g, lock.half, lock.right);
+      if (lo !== null && hi !== null && Math.abs(hi - lo - 2*lock.half) < S) pts.push({ s: l.along, m: (lo + hi)/2 });
+    });
+    let c0 = 0, c1 = 0;
+    for (const limit of [6, 2.5, 1.5]) {   // ajusta uma reta e descarta pontos fora dela (mãos, chave)
+      if (pts.length < 2) return;
+      const ms = pts.reduce((t, p) => t + p.s, 0)/pts.length, mm = pts.reduce((t, p) => t + p.m, 0)/pts.length;
+      const den = pts.reduce((t, p) => t + (p.s - ms)**2, 0);
+      if (!den) return;
+      c1 = pts.reduce((t, p) => t + (p.s - ms)*(p.m - mm), 0)/den;
+      c0 = mm - c1*ms;
+      pts = pts.filter(p => Math.abs(p.m - c0 - c1*p.s) < limit*getDpr());
+    }
+    if (pts.length < LINES*0.45 || pts[pts.length-1].s - pts[0].s < a.L*0.4) return;
+    setAxis(a, c0, c1);
+    lock.lastFit = now;
+    if (sensorOk() && Math.abs(state.fbDeg) <= 5) state.readings.push({ t: now, v: getTubeLean() });
+    while (state.readings.length && state.readings[0].t < now - 800) state.readings.shift();
+  }
+  // Há medição só se o tubo está a ser visto agora e o giroscópio está a responder.
+  const measured = () => !!state.lock && !state.dragging && ready() && Math.abs(state.fbDeg) <= 5 &&
+    performance.now() - state.lock.lastFit < 400 && state.readings.length >= 6;
+  function liveAngle() {
+    const v = state.readings.map(r => r.v).sort((x, y) => x - y);
+    return v.length ? v[v.length >> 1] : 0;
+  }
+  const stable = () => { const v = state.readings.map(r => r.v); return Math.max(...v) - Math.min(...v) < 0.8; };
+  const waiting = () => !state.lock ? 'Arrasta CIMA e BAIXO para o tubo' : Math.abs(state.fbDeg) > 5 ? 'Endireita o telemóvel' : 'À procura do tubo…';
 
   // ---------- Geometria ----------
-  const getActiveSideDeg = () => state.frozen ? state.frozen.side : state.sideDeg;
+  const getActiveSideDeg = () => state.still ? state.still.side : state.sideDeg;
   function getTubeLean() {  // positivo = tubo inclinado para a ponta do pé
     const dx = (state.topPt.x - state.botPt.x) * (el.canvas.width || 1);
     const dy = (state.botPt.y - state.topPt.y) * (el.canvas.height || 1);
     const right = Math.atan2(dx, Math.max(1, dy)) * 180 / Math.PI - getActiveSideDeg();
     return state.toeSide === 'right' ? right : -right;
   }
-  const isGreen = () => measured() && !!state.savedRef && Math.abs(getTubeLean() - state.savedRef.angle) <= TOLERANCE;
+  const isGreen = () => measured() && !!state.savedRef && Math.abs(liveAngle() - state.savedRef.angle) <= TOLERANCE;
 
   // ---------- Interface ----------
   function checkLandscapeBanner() {
@@ -404,7 +523,7 @@
     el.stageStatusBanner.classList.toggle('hidden', state.step !== 3);
     el.stageTip.classList.toggle('hidden', state.step !== 2 && state.step !== 3);
     el.btnFreeze.classList.toggle('hidden', !state.camActive || state.step === 1);
-    el.btnFreeze.textContent = state.frozen ? '🔄 Foto nova' : '📸 Medir';
+    el.btnFreeze.textContent = state.step !== 2 ? '↺ Repor pontos' : state.still ? '🔄 Foto nova' : '📸 Medir';
     updateSensorUI();
     const toe = active => 'min-h-[40px] rounded-xl border text-xs font-black ' + (active ? 'bg-sky-500 border-sky-300 text-slate-950' : 'bg-slate-900 border-slate-700 text-slate-300');
     el.btnToeLeft.className = toe(state.toeSide === 'left');
@@ -435,28 +554,30 @@
   function updateStep3Feedback(angle) {
     el.s3WrongAlert.classList.toggle('hidden', !state.wrongDirAlert);
     if (!measured()) {
-      const msg = state.frozen ? 'Coloca CIMA e BAIXO no tubo' : '📸 Toca em Medir';
-      setStatus(msg, 'bg-sky-400');
-      setLines(msg, 'Depois de cada ajuste, tira uma foto nova.');
+      setStatus(waiting(), 'bg-sky-400');
+      setLines(waiting(), 'Marca o tubo uma vez e ajusta a olhar para o ecrã.');
       paintScrew('Front','idle'); paintScrew('Back','idle');
       el.btnStep3Next.className = nextBtn(false);
+      state.voiceCandidate = null;
       return;
     }
     const diff = angle - state.savedRef.angle, absD = Math.abs(diff);
-    if (state.dragging) {
-      const now = performance.now();
-      if (now - state.lastBeepTime > (absD <= TOLERANCE ? 250 : Math.max(180, Math.min(800, absD*240)))) {
-        state.lastBeepTime = now;
-        playBeep(absD <= TOLERANCE ? 1100 : 520, 0.05, 0.07);
-      }
+    const now = performance.now();   // bips tipo sensor de estacionamento
+    if (absD > TOLERANCE && now - state.lastBeepTime > Math.max(220, Math.min(900, absD*300))) {
+      state.lastBeepTime = now;
+      playBeep(520, 0.05, 0.07);
     }
+    // A voz só fala quando a indicação se mantém 1 segundo.
+    const kind = absD <= TOLERANCE ? 'ok' : diff > 0 ? 'front' : 'back';
+    if (state.voiceCandidate?.kind !== kind) state.voiceCandidate = { kind, since: now };
+    const settled = now - state.voiceCandidate.since > 1000;
     el.btnStep3Next.className = nextBtn(absD <= TOLERANCE);
 
     if (absD <= TOLERANCE) {
       setStatus('🟢 ESTÁ CERTINHO!', 'bg-emerald-500');
       setLines('O tubo está como na sapatilha antiga!', 'Não rodes mais.');
       paintScrew('Front','ok'); paintScrew('Back','ok');
-      if (!state.dragging && state.lastVoiceState !== 'ok') {
+      if (settled && state.lastVoiceState !== 'ok') {
         state.lastVoiceState = 'ok'; state.wrongDirAlert = false;
         playHappySound(); buzz([80,60,80]);
         speakPT('Está certinho! Podes ir para o passo acabar.');
@@ -471,7 +592,7 @@
     paintScrew('Front', front ? 'loosen' : 'tighten');
     paintScrew('Back', front ? 'tighten' : 'loosen');
     const voice = front ? 'front' : 'back';
-    if (!state.dragging && state.lastVoiceState !== voice) {
+    if (settled && state.lastVoiceState !== voice) {
       state.lastVoiceState = voice;
       speakPT(front ? 'Inclinado para a frente. Desaperta o parafuso da frente e aperta o de trás.'
                     : 'Inclinado para trás. Desaperta o parafuso de trás e aperta o da frente.');
@@ -490,10 +611,12 @@
     const nw = Math.round(rect.width*getDpr()), nh = Math.round(rect.height*getDpr());
     const ow = el.canvas.width, oh = el.canvas.height;
     if (ow === nw && oh === nh) return;
-    if (state.frozen) {   // mantém os pontos colados à foto quando o palco muda de tamanho
-      const a = cover(state.frozen.img, ow, oh), b = cover(state.frozen.img, nw, nh);
+    const v = el.camVideo, vid = { width: v.videoWidth, height: v.videoHeight };
+    if (vid.width && ow && oh) {   // mantém os pontos sobre o mesmo sítio da imagem
+      const a = cover(vid, ow, oh), b = cover(vid, nw, nh);
       const map = p => ({ x: ((p.x*ow - a.x)/a.s*b.s + b.x)/nw, y: ((p.y*oh - a.y)/a.s*b.s + b.y)/nh });
       state.topPt = map(state.topPt); state.botPt = map(state.botPt);
+      if (state.lock) state.lock.half *= b.s/a.s;   // o seguimento continua, só muda a escala
     }
     el.canvas.width = bufferCanvas.width = nw;
     el.canvas.height = bufferCanvas.height = nh;
@@ -588,17 +711,18 @@
       if (state.step === 1) drawBubbleLevel(w, h);
       else {
         bctx.fillStyle = C.bg; bctx.fillRect(0, 0, w, h);
-        const img = state.frozen ? state.frozen.img : el.camVideo;
+        const img = state.still ? state.still.img : el.camVideo;
         const iw = img.videoWidth || img.width, ih = img.videoHeight || img.height;
         if (iw && ih) { const k = Math.max(w/iw, h/ih); bctx.drawImage(img, (w - iw*k)/2, (h - ih*k)/2, iw*k, ih*k); }
         ctx.drawImage(bufferCanvas, 0, 0);
-        if (state.frozen) drawGuidesAndLoupe(w, h);
+        if (state.step > 2) track();
+        drawGuidesAndLoupe(w, h);
         drawConfetti(w, h);
-        if (state.step === 2) el.s2AngleText.textContent = measured() ? fmtDeg(getTubeLean()) : state.frozen ? 'coloca os pontos' : 'tira a foto';
-        else if (state.step === 3) updateStep3Feedback(getTubeLean());
+        if (state.step === 2) el.s2AngleText.textContent = photoReady() ? fmtDeg(getTubeLean()) : state.still ? 'coloca os pontos' : 'toca em 📸 Medir';
+        else if (state.step === 3) updateStep3Feedback(liveAngle());
         else {
           const ok = isGreen();
-          el.s4LiveStatus.textContent = !measured() ? '📸 Mede outra vez (Ver tubo)' : ok ? '🟢 Medição confirmada: está verde' : '🔴 O tubo mexeu: volta ao passo 3';
+          el.s4LiveStatus.textContent = !measured() ? waiting() : ok ? '🟢 Ao vivo: está verde' : '🔴 O tubo mexeu: volta ao passo 3';
           el.s4LiveStatus.className = `text-xs font-black truncate ${ok ? 'text-emerald-400' : 'text-amber-400'}`;
         }
       }
@@ -614,7 +738,8 @@
   let grab = { x:0, y:0 };
   el.canvas.addEventListener('pointerdown', e => {
     if (state.step === 1) return;
-    if (!state.frozen) return showToast('Primeiro toca em 📸 Medir.', 'info');
+    if (!state.camActive) return;
+    if (state.step === 2 && !state.still) return showToast('Primeiro toca em 📸 Medir.', 'info');
     unlockAudio();
     const p = getNormPos(e), r = el.canvas.getBoundingClientRect();
     const dist = q => Math.hypot((p.x - q.x)*r.width, (p.y - q.y)*r.height);
@@ -624,6 +749,7 @@
     const q = state.dragging === 'top' ? state.topPt : state.botPt;
     grab = { x: q.x - p.x, y: q.y - p.y };   // o ponto não "salta" para o dedo
     state.placed[state.dragging] = true;
+    state.lock = null; state.readings = [];
     el.canvas.setPointerCapture(e.pointerId);
   });
   el.canvas.addEventListener('pointermove', e => {
@@ -631,7 +757,11 @@
     const p = getNormPos(e), q = { x: p.x + grab.x, y: p.y + grab.y };
     state[state.dragging === 'top' ? 'topPt' : 'botPt'] = q;
   });
-  const endDrag = () => { state.dragging = null; maybeFinish(); };
+  const endDrag = () => {
+    if (!state.dragging) return;
+    state.dragging = null;
+    if (state.placed.top && state.placed.bot) acquire();
+  };
   el.canvas.addEventListener('pointerup', endDrag);
   el.canvas.addEventListener('pointercancel', endDrag);
 
@@ -644,7 +774,7 @@
   function maybeFinish() {
     if (state.step !== 4 || !el.s4DoneCard.classList.contains('hidden')) return;
     if (!(el.chk1.checked && el.chk3.checked)) return;
-    if (!isGreen()) return showToast('Falta medir: "Ver tubo", 📸 Medir e coloca os pontos.', 'warn');
+    if (!isGreen()) return showToast('Falta ver o tubo a verde no ecrã.', 'warn');
     el.s4DoneCard.classList.remove('hidden');
     state.inspectingTube = false;
     updateUI(); launchConfetti(); playHappySound(); buzz([100,60,100]);
@@ -652,7 +782,8 @@
   function goStep(n) {
     if (n > 1 && !ready()) { showToast('Primeiro liga a câmara e o giroscópio.', 'warn'); n = 1; }
     if (n >= 3 && !state.savedRef) { showToast('Primeiro guarda a posição da sapatilha antiga.', 'warn'); n = 2; }
-    if (n !== state.step) { state.frozen = null; resetChecks(); }  // cada passo exige medição nova
+    if (n !== state.step && !(n + state.step === 7)) { unlock(); }   // entre 3 e 4 continua a seguir
+    if (n !== state.step) resetChecks();  // cada passo exige medição nova
     state.step = n;
     state.inspectingTube = false;
     state.lastVoiceState = '';
@@ -664,14 +795,14 @@
   el.btnDismissLandscape.onclick = () => { state.landscapeDismissed = true; checkLandscapeBanner(); };
   window.addEventListener('resize', checkLandscapeBanner);
   el.btnStart.onclick = start;
-  el.btnFreeze.onclick = toggleFreeze;
+  el.btnFreeze.onclick = () => state.step !== 2 ? resetPoints() : state.still ? resetPoints() : takePhoto();
   el.btnAudio.onclick = () => { state.audioOn = !state.audioOn; if (state.audioOn) playBeep(); else window.speechSynthesis?.cancel(); updateUI(); };
   el.stepTabs.forEach(t => t.onclick = () => goStep(+t.dataset.step));
   el.btnToeLeft.onclick = () => { state.toeSide = 'left'; updateUI(); };
   el.btnToeRight.onclick = () => { state.toeSide = 'right'; updateUI(); };
   el.btnStep1Next.onclick = () => { unlockAudio(); keepAwake(); goStep(2); };
   el.btnSaveOld.onclick = () => {
-    if (!measured()) return showToast('Primeiro tira a foto e coloca CIMA e BAIXO.', 'warn');
+    if (!photoReady()) return showToast('Primeiro toca em 📸 Medir e coloca CIMA e BAIXO.', 'warn');
     state.savedRef = { angle: getTubeLean(), toeSide: state.toeSide };
     persistRef(state.savedRef);
     playHappySound(); buzz(100);
@@ -691,7 +822,7 @@
   // Ao sair da app liberta a câmara; ao voltar, liga-a de novo. Leituras antigas não contam.
   document.addEventListener('visibilitychange', async () => {
     if (!state.started) return;
-    state.samples = []; state.frozen = null;
+    state.samples = []; unlock();
     if (document.hidden) stopCamera();
     else { try { await openStream(); keepAwake(); } catch { showToast('Toca em "Ligar" no passo 1.', 'warn'); } }
     updateUI();
