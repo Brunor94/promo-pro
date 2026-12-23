@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Pé Direito — Acertar a Sapatilha Nova</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior: none;
+    }
+    /* Estrutura nativa de ponta a ponta em telemóvel, centrada em ecrãs largos */
+    #appShell {
+      width: 100%;
+      max-width: 500px;
+      height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background-color: #0f172a;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    #stageWrap {
+      flex: 1 1 0;
+      min-height: 210px;
+      position: relative;
+      overflow: hidden;
+      background-color: #020617;
+      user-select: none;
+    }
+    #stageCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    #bottomPanel {
+      flex: 0 0 auto;
+      max-height: 46dvh;
+      overflow-y: auto;
+      background-color: #1e293b;
+      border-top: 1px solid #334155;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Slider compacto */
+    input[type="range"].clean-range {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #334155;
+      outline: none;
+    }
+    input[type="range"].clean-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #22c55e;
+      border: 2px solid #ffffff;
+      cursor: pointer;
+    }
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+    .screw-pulse {
+      animation: pulseSoft 1.3s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+  <div id="appShell">
+
+    <!-- FAIXA DISCRETA E FECHÁVEL SE O TELEMÓVEL ESTIVER DEITADO -->
+    <div id="landscapeBanner" class="hidden shrink-0 bg-amber-400 text-slate-950 px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-extrabold">
+      <span>📱 Vira o telemóvel ao alto para veres melhor o tubo da perna.</span>
+      <button id="btnDismissLandscape" type="button" class="px-2 py-0.5 rounded bg-slate-950/15 hover:bg-slate-950/25 font-black">✕</button>
+    </div>
+
+    <!-- 1. CABEÇALHO COMPACTO (~44px) -->
+    <header class="shrink-0 h-[44px] px-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span class="text-lg leading-none">👟</span>
+        <span class="text-sm font-black tracking-tight text-white truncate">Pé Direito</span>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Alternar Treino / Câmara -->
+        <div class="flex items-center bg-slate-950 p-0.5 rounded-full border border-slate-700">
+          <button id="btnModeTrain" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-black transition">
+            Treino
+          </button>
+          <button id="btnModeCam" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-black transition">
+            Câmara
+          </button>
+        </div>
+
+        <!-- Botão Som -->
+        <button id="btnAudio" type="button" aria-label="Som e Voz"
+          class="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-sm active:scale-95 transition">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. BARRA DE 4 PASSOS (~36px) -->
+    <nav class="shrink-0 h-[36px] px-2 bg-slate-900/95 border-b border-slate-800 grid grid-cols-4 gap-1 items-center" aria-label="Passos">
+      <button data-step="1" type="button" class="step-tab h-[26px] rounded-lg text-[11px] font-extrabold whitespace-nowrap truncate transition">1. Telemóvel</button>
+      <button data-step="2" type="button" class="step-tab h-[26px] rounded-lg text-[11px] font-extrabold whitespace-nowrap truncate transition">2. Antiga</button>
+      <button data-step="3" type="button" class="step-tab h-[26px] rounded-lg text-[11px] font-extrabold whitespace-nowrap truncate transition">3. Nova</button>
+      <button data-step="4" type="button" class="step-tab h-[26px] rounded-lg text-[11px] font-extrabold whitespace-nowrap truncate transition">4. Acabar</button>
+    </nav>
+
+    <!-- Vídeo oculto para Câmara Real -->
+    <video id="camVideo" autoplay playsinline muted class="hidden"></video>
+
+    <!-- 3. PALCO PRINCIPAL (flex: 1 1 0) -->
+    <main id="stageWrap">
+      <canvas id="stageCanvas"></canvas>
+
+      <!-- Faixa de estado gigante no topo do palco (Passo 3) -->
+      <div id="stageStatusBanner" class="hidden absolute top-2 left-2 right-2 z-10 pointer-events-none flex justify-center">
+        <div id="stageStatusBox" class="px-3.5 py-1.5 rounded-xl text-center text-xs sm:text-sm font-black shadow-lg border backdrop-blur">
+          🟢 ESTÁ CERTINHO!
+        </div>
+      </div>
+
+      <!-- Mensagem discreta no palco (Passos 2 e 3) -->
+      <div id="stageTip" class="hidden absolute bottom-2 left-1/2 -translate-x-1/2 z-10 pointer-events-none max-w-[94%]">
+        <div class="px-3 py-1 rounded-full bg-slate-950/85 border border-slate-700 text-[11px] font-bold text-slate-100 whitespace-nowrap truncate shadow">
+          Põe <span class="text-sky-400 font-black">CIMA</span> e <span class="text-purple-400 font-black">BAIXO</span> em cima do tubo reto da perna
+        </div>
+      </div>
+
+      <!-- Toast de avisos -->
+      <div id="toastWrap" class="absolute top-12 left-1/2 -translate-x-1/2 z-20 w-[90%] pointer-events-none flex flex-col items-center gap-1"></div>
+    </main>
+
+    <!-- 4. PAINEL INFERIOR COMPACTO -->
+    <section id="bottomPanel" class="px-3 py-2.5">
+
+      <!-- ==================== PASSO 1: TELEMÓVEL ==================== -->
+      <div id="panelStep1" class="space-y-2">
+        <!-- Controlo de treino ou botão de sensor real -->
+        <div id="s1TrainControls" class="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5">
+          <span class="text-[11px] font-extrabold text-amber-400 shrink-0">Treino:</span>
+          <input id="sliderTilt" type="range" min="-12" max="12" step="0.5" value="0" class="clean-range flex-1" />
+          <button id="btnAutoStraight" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/50 text-[11px] font-black text-emerald-300 active:scale-95 transition shrink-0">
+            Endireitar
+          </button>
+        </div>
+
+        <button id="btnRequestSensor" type="button" class="hidden w-full py-2 rounded-xl bg-sky-500/20 border border-sky-400/50 text-xs font-extrabold text-sky-300 active:scale-95 transition">
+          📱 Ativar sensor de nível do telemóvel
+        </button>
+
+        <!-- Direção da ponta da sapatilha -->
+        <div class="space-y-1">
+          <p class="text-[11px] font-bold text-slate-300 text-center">Para que lado aponta a ponta da sapatilha na câmara?</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnToeLeft" type="button" class="min-h-[40px] px-2 rounded-xl border text-xs font-black transition active:scale-95">
+              ⬅️ Ponta para a Esquerda
+            </button>
+            <button id="btnToeRight" type="button" class="min-h-[40px] px-2 rounded-xl border text-xs font-black transition active:scale-95">
+              ➡️ Ponta para a Direita
+            </button>
+          </div>
+        </div>
+
+        <button id="btnStep1Next" type="button"
+          class="w-full min-h-[44px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shadow-lg active:scale-[0.98] transition">
+          Está direito! Avançar →
+        </button>
+      </div>
+
+      <!-- ==================== PASSO 2: SAPATILHA ANTIGA ==================== -->
+      <div id="panelStep2" class="hidden space-y-2">
+        <div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2">
+          <span class="text-xs font-bold text-slate-200 leading-tight">Inclinação atual do tubo:</span>
+          <span id="s2AngleText" class="text-sm font-black text-sky-400 tabular-nums shrink-0">0,0°</span>
+        </div>
+
+        <!-- Se já existir posição guardada -->
+        <div id="s2ExistingRef" class="hidden flex items-center justify-between gap-2 bg-emerald-500/15 border border-emerald-500/40 rounded-xl px-3 py-1.5">
+          <span id="s2ExistingText" class="text-[11px] font-extrabold text-emerald-300 truncate">✅ Já tens uma antiga guardada</span>
+          <button id="btnUseSavedRef" type="button" class="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[11px] font-black active:scale-95 transition">
+            Usar esta →
+          </button>
+        </div>
+
+        <button id="btnSaveOld" type="button"
+          class="w-full min-h-[44px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shadow-lg active:scale-[0.98] transition">
+          💾 Guardar posição da antiga
+        </button>
+      </div>
+
+      <!-- ==================== PASSO 3: SAPATILHA NOVA ==================== -->
+      <div id="panelStep3" class="hidden space-y-2">
+        <!-- Alerta de sentido contrário -->
+        <div id="s3WrongAlert" class="hidden px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black text-center leading-tight shadow">
+          ⚠️ Opa! Rodaste ao contrário — troca o parafuso!
+        </div>
+
+        <!-- 2 Colunas lado a lado: Diagrama 4 parafusos | Passos curtos -->
+        <div class="flex items-stretch gap-2">
+          <!-- Coluna Esquerda: Diagrama SVG dos 4 parafusos vistos de cima -->
+          <div class="w-[43%] shrink-0 bg-slate-900 border border-slate-700 rounded-xl p-1.5 flex flex-col items-center justify-center">
+            <svg viewBox="0 0 130 120" class="w-[108px] h-[98px] block" aria-label="Os 4 parafusos do pé vistos de cima">
+              <!-- Silhueta da sapatilha (FRENTE em cima, TRÁS em baixo) -->
+              <path d="M 65 8 C 86 8, 98 28, 96 60 C 94 88, 86 112, 65 112 C 44 112, 36 88, 34 60 C 32 28, 44 8, 65 8 Z"
+                    fill="#1e293b" stroke="#475569" stroke-width="1.5" stroke-dasharray="3 2" />
+
+              <!-- Centro: Tubo da perna -->
+              <circle cx="65" cy="60" r="14" fill="#0f172a" stroke="#64748b" stroke-width="2" />
+              <text x="65" y="63" text-anchor="middle" fill="#cbd5e1" font-size="7.5" font-weight="800">TUBO</text>
+
+              <!-- Parafuso ESQ (Bloqueado) -->
+              <rect x="3" y="45" width="34" height="30" rx="6" fill="#0f172a" stroke="#475569" stroke-width="1.5" opacity="0.85" />
+              <text x="20" y="57" text-anchor="middle" font-size="10">🔒</text>
+              <text x="20" y="69" text-anchor="middle" fill="#94a3b8" font-size="6.5" font-weight="800">ESQ</text>
+
+              <!-- Parafuso DIR (Bloqueado) -->
+              <rect x="93" y="45" width="34" height="30" rx="6" fill="#0f172a" stroke="#475569" stroke-width="1.5" opacity="0.85" />
+              <text x="110" y="57" text-anchor="middle" font-size="10">🔒</text>
+              <text x="110" y="69" text-anchor="middle" fill="#94a3b8" font-size="6.5" font-weight="800">DIR</text>
+
+              <!-- Parafuso FRENTE -->
+              <g id="svgFrontG">
+                <rect id="svgFrontR" x="29" y="5" width="72" height="31" rx="8" fill="#0f172a" stroke="#475569" stroke-width="2" />
+                <text x="65" y="16" text-anchor="middle" fill="#f8fafc" font-size="7.5" font-weight="900">FRENTE</text>
+                <text id="svgFrontT" x="65" y="29" text-anchor="middle" fill="#22c55e" font-size="8.5" font-weight="900">✓ OK</text>
+              </g>
+
+              <!-- Parafuso TRÁS -->
+              <g id="svgBackG">
+                <rect id="svgBackR" x="29" y="84" width="72" height="31" rx="8" fill="#0f172a" stroke="#475569" stroke-width="2" />
+                <text x="65" y="95" text-anchor="middle" fill="#f8fafc" font-size="7.5" font-weight="900">TRÁS</text>
+                <text id="svgBackT" x="65" y="108" text-anchor="middle" fill="#22c55e" font-size="8.5" font-weight="900">✓ OK</text>
+              </g>
+            </svg>
+            <span class="text-[9px] font-extrabold text-slate-400 text-center leading-tight">
+              Não mexer nos lados (🔒)
+            </span>
+          </div>
+
+          <!-- Coluna Direita: Passos curtos numerados -->
+          <div class="w-[57%] flex flex-col justify-between gap-1.5 min-w-0">
+            <div class="bg-slate-900 border border-slate-700 rounded-xl p-2 space-y-1.5 flex-1 flex flex-col justify-center">
+              <div id="s3StepLine1" class="text-[11px] font-black text-amber-400 leading-snug">
+                1. Desaperta o de trás 1/4 de volta (12h → 3h)
+              </div>
+              <div id="s3StepLine2" class="text-[11px] font-black text-emerald-400 leading-snug">
+                2. Aperta o da frente 1/4 de volta
+              </div>
+            </div>
+            <p class="text-[10px] font-bold text-slate-300 leading-tight px-0.5">
+              🛡️ Se prender muito, não forces!
+            </p>
+          </div>
+        </div>
+
+        <!-- Barra de simulação (visível no Modo Treino) -->
+        <div id="s3SimBar" class="grid grid-cols-3 gap-1.5">
+          <button id="btnSimLooseBack" type="button"
+            class="min-h-[38px] px-1 rounded-xl bg-slate-900 border border-sky-500/50 text-[9.5px] font-black text-sky-300 active:scale-95 transition leading-tight">
+            🔧 Soltar Trás / Apertar Frente
+          </button>
+          <button id="btnSimLooseFront" type="button"
+            class="min-h-[38px] px-1 rounded-xl bg-slate-900 border border-amber-500/50 text-[9.5px] font-black text-amber-300 active:scale-95 transition leading-tight">
+            🔧 Soltar Frente / Apertar Trás
+          </button>
+          <button id="btnSimNewShoe" type="button"
+            class="min-h-[38px] px-1 rounded-xl bg-slate-900 border border-slate-600 text-[10px] font-black text-slate-100 active:scale-95 transition leading-tight">
+            👟 Nova Sapatilha
+          </button>
+        </div>
+
+        <!-- Botão para avançar para Acabar -->
+        <button id="btnStep3Next" type="button"
+          class="w-full min-h-[42px] rounded-xl bg-slate-800 border border-slate-600 text-slate-200 font-black text-xs shadow active:scale-[0.98] transition">
+          Está certinho! Ir para Acabar →
+        </button>
+      </div>
+
+      <!-- ==================== PASSO 4: ACABAR ==================== -->
+      <div id="panelStep4" class="hidden space-y-2">
+        <!-- Faixa ao vivo + botão Ver tubo -->
+        <div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5">
+          <span id="s4LiveStatus" class="text-xs font-black text-emerald-400 truncate">
+            🟢 O tubo continua verde!
+          </span>
+          <button id="btnInspectTube" type="button"
+            class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-[11px] font-extrabold text-sky-300 active:scale-95 transition">
+            👁️ Ver tubo
+          </button>
+        </div>
+
+        <!-- 3 Caixas grandes de verificação -->
+        <div id="s4CheckList" class="space-y-1.5">
+          <label class="flex items-center gap-2.5 min-h-[42px] px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 cursor-pointer active:bg-slate-800 transition">
+            <input id="chk1" type="checkbox" class="w-5 h-5 accent-emerald-500 shrink-0 rounded" />
+            <span class="text-xs font-bold text-slate-100 leading-snug">Apertei bem os parafusos da frente e de trás (sem forçar)</span>
+          </label>
+          <label class="flex items-center gap-2.5 min-h-[42px] px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 cursor-pointer active:bg-slate-800 transition">
+            <input id="chk2" type="checkbox" class="w-5 h-5 accent-emerald-500 shrink-0 rounded" />
+            <span class="text-xs font-bold text-slate-100 leading-snug">Confirmei que os parafusos dos lados (🔒) não ficaram soltos</span>
+          </label>
+          <label class="flex items-center gap-2.5 min-h-[42px] px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 cursor-pointer active:bg-slate-800 transition">
+            <input id="chk3" type="checkbox" class="w-5 h-5 accent-emerald-500 shrink-0 rounded" />
+            <span class="text-xs font-bold text-slate-100 leading-snug">Voltei a ver o tubo e continua verde</span>
+          </label>
+        </div>
+
+        <!-- Cartão de celebração -->
+        <div id="s4DoneCard" class="hidden bg-emerald-500 text-slate-950 rounded-xl p-3 text-center space-y-2 shadow-lg">
+          <div class="text-sm font-black leading-snug">🎉 Tudo pronto! Já podes dar uns passos devagar para testar.</div>
+          <button id="btnRestart" type="button"
+            class="w-full min-h-[40px] rounded-xl bg-slate-950 text-white font-black text-xs active:scale-95 transition">
+            🔄 Recomeçar para outra sapatilha
+          </button>
+        </div>
+      </div>
+
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'pe_direito_ref_v4';
+      const TOLERANCE = 0.5; // <= 0.5° = ESTÁ CERTINHO!
+
+      // =========================================================================
+      // 1. ESTADO GLOBAL
+      // =========================================================================
+      const state = {
+        step: 1,                  // 1, 2, 3, 4
+        mode: 'train',            // 'train' | 'cam'
+        audioOn: true,
+        toeSide: 'right',         // 'right' | 'left'
+        landscapeDismissed: false,
+        inspectingTube: false,
+
+        // Nível do telemóvel
+        realTilt: 0,
+        hasRealSensor: false,
+        trainTilt: 0,
+        camActive: false,
+
+        // Referência guardada
+        savedRef: loadSavedRef(), // { angle: number, toeSide: string } | null
+
+        // Simulação suave no Modo Treino
+        trainOldAngle: 0.7,
+        trainAngle: 0.7,
+        trainTargetAngle: 0.7,
+
+        // Pontos CIMA e BAIXO (coordenadas normalizadas 0..1)
+        topPt: { x: 0.5, y: 0.22 },
+        botPt: { x: 0.5, y: 0.74 },
+        dragging: null,           // 'top' | 'bot' | null
+
+        // Controlo de áudio e alertas
+        wrongDirAlert: false,
+        lastVoiceState: '',
+        lastBeepTime: 0,
+        audioCtx: null,
+
+        // Confetis no Passo 4
+        confetti: []
+      };
+
+      // =========================================================================
+      // 2. REFERÊNCIAS DOM
+      // =========================================================================
+      const el = {
+        landscapeBanner: document.getElementById('landscapeBanner'),
+        btnDismissLandscape: document.getElementById('btnDismissLandscape'),
+        btnModeTrain: document.getElementById('btnModeTrain'),
+        btnModeCam: document.getElementById('btnModeCam'),
+        btnAudio: document.getElementById('btnAudio'),
+        stepTabs: document.querySelectorAll('.step-tab'),
+
+        camVideo: document.getElementById('camVideo'),
+        stageWrap: document.getElementById('stageWrap'),
+        canvas: document.getElementById('stageCanvas'),
+        stageStatusBanner: document.getElementById('stageStatusBanner'),
+        stageStatusBox: document.getElementById('stageStatusBox'),
+        stageTip: document.getElementById('stageTip'),
+        toastWrap: document.getElementById('toastWrap'),
+
+        // Passo 1
+        panelStep1: document.getElementById('panelStep1'),
+        s1TrainControls: document.getElementById('s1TrainControls'),
+        sliderTilt: document.getElementById('sliderTilt'),
+        btnAutoStraight: document.getElementById('btnAutoStraight'),
+        btnRequestSensor: document.getElementById('btnRequestSensor'),
+        btnToeLeft: document.getElementById('btnToeLeft'),
+        btnToeRight: document.getElementById('btnToeRight'),
+        btnStep1Next: document.getElementById('btnStep1Next'),
+
+        // Passo 2
+        panelStep2: document.getElementById('panelStep2'),
+        s2AngleText: document.getElementById('s2AngleText'),
+        s2ExistingRef: document.getElementById('s2ExistingRef'),
+        s2ExistingText: document.getElementById('s2ExistingText'),
+        btnUseSavedRef: document.getElementById('btnUseSavedRef'),
+        btnSaveOld: document.getElementById('btnSaveOld'),
+
+        // Passo 3
+        panelStep3: document.getElementById('panelStep3'),
+        s3WrongAlert: document.getElementById('s3WrongAlert'),
+        svgFrontG: document.getElementById('svgFrontG'),
+        svgFrontR: document.getElementById('svgFrontR'),
+        svgFrontT: document.getElementById('svgFrontT'),
+        svgBackG: document.getElementById('svgBackG'),
+        svgBackR: document.getElementById('svgBackR'),
+        svgBackT: document.getElementById('svgBackT'),
+        s3StepLine1: document.getElementById('s3StepLine1'),
+        s3StepLine2: document.getElementById('s3StepLine2'),
+        s3SimBar: document.getElementById('s3SimBar'),
+        btnSimLooseBack: document.getElementById('btnSimLooseBack'),
+        btnSimLooseFront: document.getElementById('btnSimLooseFront'),
+        btnSimNewShoe: document.getElementById('btnSimNewShoe'),
+        btnStep3Next: document.getElementById('btnStep3Next'),
+
+        // Passo 4
+        panelStep4: document.getElementById('panelStep4'),
+        s4LiveStatus: document.getElementById('s4LiveStatus'),
+        btnInspectTube: document.getElementById('btnInspectTube'),
+        s4CheckList: document.getElementById('s4CheckList'),
+        chk1: document.getElementById('chk1'),
+        chk2: document.getElementById('chk2'),
+        chk3: document.getElementById('chk3'),
+        s4DoneCard: document.getElementById('s4DoneCard'),
+        btnRestart: document.getElementById('btnRestart')
+      };
+
+      const ctx = el.canvas.getContext('2d');
+      const bufferCanvas = document.createElement('canvas');
+      const bctx = bufferCanvas.getContext('2d');
+
+      // =========================================================================
+      // 3. UTILITÁRIOS SEGUROS (TRY/CATCH EM TUDO)
+      // =========================================================================
+      function loadSavedRef() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (typeof parsed.angle === 'number' && !Number.isNaN(parsed.angle)) {
+            return parsed;
+          }
+          return null;
+        } catch {
+          return null;
+        }
+      }
+
+      function persistRef(obj) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+        } catch {}
+      }
+
+      function fmtDeg(val) {
+        return val.toFixed(1).replace('.', ',') + '°';
+      }
+
+      function showToast(msg, tone = 'info') {
+        try {
+          const styles = {
+            info: 'bg-slate-900/95 border-slate-600 text-white',
+            ok: 'bg-emerald-500 border-emerald-300 text-slate-950',
+            warn: 'bg-amber-400 border-amber-200 text-slate-950'
+          };
+          const node = document.createElement('div');
+          node.className = `px-3 py-1.5 rounded-xl border text-xs font-black text-center shadow-lg transition-opacity duration-200 ${styles[tone] || styles.info}`;
+          node.textContent = msg;
+          el.toastWrap.appendChild(node);
+          setTimeout(() => {
+            node.style.opacity = '0';
+            setTimeout(() => { try { node.remove(); } catch {} }, 220);
+          }, 2600);
+        } catch {}
+      }
+
+      function unlockAudio() {
+        try {
+          if (!state.audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) state.audioCtx = new AC();
+          }
+          if (state.audioCtx && state.audioCtx.state === 'suspended') {
+            state.audioCtx.resume().catch(() => {});
+          }
+        } catch {}
+      }
+
+      function playBeep(freq = 820, dur = 0.06, vol = 0.08) {
+        if (!state.audioOn) return;
+        try {
+          unlockAudio();
+          if (!state.audioCtx) return;
+          const osc = state.audioCtx.createOscillator();
+          const gain = state.audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, state.audioCtx.currentTime);
+          gain.gain.setValueAtTime(vol, state.audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, state.audioCtx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(state.audioCtx.destination);
+          osc.start();
+          osc.stop(state.audioCtx.currentTime + dur);
+        } catch {}
+      }
+
+      function playHappySound() {
+        playBeep(523.25, 0.12, 0.09);
+        setTimeout(() => playBeep(659.25, 0.12, 0.09), 90);
+        setTimeout(() => playBeep(783.99, 0.2, 0.1), 180);
+      }
+
+      function speakPT(text) {
+        if (!state.audioOn) return;
+        try {
+          if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'pt-PT';
+            utter.rate = 1.05;
+            window.speechSynthesis.speak(utter);
+          }
+        } catch {}
+      }
+
+      // =========================================================================
+      // 4. CÂMARA & SENSORES
+      // =========================================================================
+      async function activateCamera() {
+        unlockAudio();
+        if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+          showToast('Câmara não disponível neste dispositivo. A usar Modo Treino.', 'warn');
+          activateTrainMode();
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' } },
+            audio: false
+          });
+          el.camVideo.srcObject = stream;
+          await el.camVideo.play().catch(() => {});
+          state.camActive = true;
+          state.mode = 'cam';
+          initOrientationSensor();
+          showToast('Câmara ligada!', 'ok');
+          updateUI();
+        } catch {
+          showToast('Não foi possível abrir a câmara. A voltar ao Modo Treino.', 'warn');
+          activateTrainMode();
+        }
+      }
+
+      function activateTrainMode() {
+        try {
+          if (el.camVideo.srcObject) {
+            el.camVideo.srcObject.getTracks().forEach(t => t.stop());
+            el.camVideo.srcObject = null;
+          }
+        } catch {}
+        state.camActive = false;
+        state.mode = 'train';
+        syncHandlesToTrain();
+        updateUI();
+      }
+
+      function handleOrientation(e) {
+        try {
+          if (typeof e.gamma === 'number' && !Number.isNaN(e.gamma)) {
+            state.hasRealSensor = true;
+            state.realTilt = Math.max(-25, Math.min(25, e.gamma));
+          }
+        } catch {}
+      }
+
+      function initOrientationSensor() {
+        try {
+          if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+            el.btnRequestSensor.classList.remove('hidden');
+          } else if (typeof DeviceOrientationEvent !== 'undefined') {
+            window.addEventListener('deviceorientation', handleOrientation);
+          }
+        } catch {}
+      }
+
+      function getActiveTilt() {
+        return state.mode === 'train' ? state.trainTilt : (state.hasRealSensor ? state.realTilt : 0);
+      }
+
+      // =========================================================================
+      // 5. CÁLCULO DO ÂNGULO DO TUBO
+      // =========================================================================
+      function getTubeLean() {
+        const w = el.canvas.width || 1;
+        const h = el.canvas.height || 1;
+        const dx = (state.topPt.x - state.botPt.x) * w;
+        const dy = (state.botPt.y - state.topPt.y) * h;
+        const visualRightDeg = Math.atan2(dx, Math.max(1, dy)) * (180 / Math.PI);
+        const compensatedRight = visualRightDeg - getActiveTilt();
+        return state.toeSide === 'right' ? compensatedRight : -compensatedRight;
+      }
+
+      function syncHandlesToTrain() {
+        const deg = (state.toeSide === 'right' ? state.trainAngle : -state.trainAngle) + state.trainTilt;
+        const rad = deg * Math.PI / 180;
+        const aspect = (el.canvas.width && el.canvas.height) ? (el.canvas.width / el.canvas.height) : 0.85;
+        const bx = 0.5;
+        const by = 0.74;
+        const lenY = 0.46;
+        state.botPt = { x: bx, y: by };
+        state.topPt = {
+          x: Math.max(0.08, Math.min(0.92, bx + (Math.sin(rad) * lenY) / aspect)),
+          y: Math.max(0.08, Math.min(0.92, by - Math.cos(rad) * lenY))
+        };
+      }
+
+      // =========================================================================
+      // 6. CONFETIS LEVES
+      // =========================================================================
+      function launchConfetti() {
+        const colors = ['#22c55e', '#38bdf8', '#f59e0b', '#a855f7', '#ef4444', '#ffffff'];
+        state.confetti = [];
+        for (let i = 0; i < 60; i++) {
+          state.confetti.push({
+            x: 0.5 + (Math.random() - 0.5) * 0.35,
+            y: 0.4 + (Math.random() - 0.5) * 0.15,
+            vx: (Math.random() - 0.5) * 0.016,
+            vy: -Math.random() * 0.02 - 0.005,
+            size: Math.random() * 6 + 4,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.25,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            life: 1
+          });
+        }
+      }
+
+      // =========================================================================
+      // 7. ATUALIZAÇÃO DA INTERFACE
+      // =========================================================================
+      function checkLandscapeBanner() {
+        const isPhoneLandscape = window.innerHeight < 480 && window.innerWidth > window.innerHeight;
+        el.landscapeBanner.classList.toggle('hidden', !isPhoneLandscape || state.landscapeDismissed);
+      }
+
+      function updateUI() {
+        checkLandscapeBanner();
+
+        // Toggle Treino / Câmara
+        const segOn = 'px-2.5 py-1 rounded-full text-[11px] font-black transition bg-emerald-500 text-slate-950';
+        const segOff = 'px-2.5 py-1 rounded-full text-[11px] font-bold transition text-slate-400 hover:text-white';
+        el.btnModeTrain.className = state.mode === 'train' ? segOn : segOff;
+        el.btnModeCam.className = state.mode === 'cam' ? segOn : segOff;
+
+        // Som
+        el.btnAudio.textContent = state.audioOn ? '🔊' : '🔇';
+        el.btnAudio.className = `w-8 h-8 rounded-full border flex items-center justify-center text-sm active:scale-95 transition ${state.audioOn ? 'bg-slate-800 border-emerald-500/60' : 'bg-slate-950 border-slate-700 opacity-60'}`;
+
+        // Passos
+        el.stepTabs.forEach(tab => {
+          const s = Number(tab.dataset.step);
+          if (s === state.step) {
+            tab.className = 'step-tab h-[26px] rounded-lg text-[11px] font-black whitespace-nowrap truncate transition bg-emerald-500 text-slate-950 shadow';
+          } else if (s < state.step) {
+            tab.className = 'step-tab h-[26px] rounded-lg text-[11px] font-extrabold whitespace-nowrap truncate transition bg-slate-800 text-emerald-300 border border-slate-700';
+          } else {
+            tab.className = 'step-tab h-[26px] rounded-lg text-[11px] font-bold whitespace-nowrap truncate transition bg-slate-950 text-slate-400 border border-slate-800';
+          }
+        });
+
+        // Painéis inferiores
+        el.panelStep1.classList.toggle('hidden', state.step !== 1);
+        el.panelStep2.classList.toggle('hidden', state.step !== 2);
+        el.panelStep3.classList.toggle('hidden', state.step !== 3);
+        el.panelStep4.classList.toggle('hidden', state.step !== 4);
+
+        // Elementos no palco
+        el.stageStatusBanner.classList.toggle('hidden', state.step !== 3);
+        el.stageTip.classList.toggle('hidden', state.step !== 2 && state.step !== 3);
+
+        // Passo 1
+        el.s1TrainControls.classList.toggle('hidden', state.mode !== 'train');
+        if (state.mode === 'train') el.btnRequestSensor.classList.add('hidden');
+        const toeAct = 'min-h-[40px] px-2 rounded-xl border text-xs font-black transition active:scale-95 bg-sky-500 border-sky-300 text-slate-950';
+        const toeIdle = 'min-h-[40px] px-2 rounded-xl border text-xs font-bold transition active:scale-95 bg-slate-900 border-slate-700 text-slate-300';
+        el.btnToeLeft.className = state.toeSide === 'left' ? toeAct : toeIdle;
+        el.btnToeRight.className = state.toeSide === 'right' ? toeAct : toeIdle;
+
+        // Passo 2
+        if (state.savedRef) {
+          el.s2ExistingRef.classList.remove('hidden');
+          el.s2ExistingText.textContent = `✅ Antiga guardada (${fmtDeg(state.savedRef.angle)})`;
+        } else {
+          el.s2ExistingRef.classList.add('hidden');
+        }
+
+        // Passo 3
+        el.s3SimBar.classList.toggle('hidden', state.mode !== 'train');
+
+        // Passo 4
+        el.btnInspectTube.textContent = state.inspectingTube ? '📋 Ver lista' : '👁️ Ver tubo';
+        const allDone = !el.s4DoneCard.classList.contains('hidden');
+        el.s4CheckList.classList.toggle('hidden', state.inspectingTube || allDone);
+      }
+
+      function updateStep3Feedback(currentAngle) {
+        const target = state.savedRef ? state.savedRef.angle : 0;
+        const diff = currentAngle - target; // + = inclinado para a frente, - = para trás
+        const absD = Math.abs(diff);
+
+        // Bips tipo sensor de estacionamento ao arrastar
+        const now = performance.now();
+        if (state.dragging) {
+          const interval = absD <= TOLERANCE ? 250 : Math.max(180, Math.min(800, absD * 240));
+          if (now - state.lastBeepTime > interval) {
+            state.lastBeepTime = now;
+            playBeep(absD <= TOLERANCE ? 1100 : 520, 0.05, 0.07);
+          }
+        }
+
+        el.s3WrongAlert.classList.toggle('hidden', !state.wrongDirAlert);
+
+        // 1. ESTÁ CERTINHO (<= 0.5°)
+        if (absD <= TOLERANCE) {
+          el.stageStatusBox.className = 'px-4 py-1.5 rounded-xl text-center text-sm font-black shadow-lg border bg-emerald-500 text-slate-950 border-emerald-300';
+          el.stageStatusBox.textContent = '🟢 ESTÁ CERTINHO!';
+
+          el.s3StepLine1.className = 'text-xs font-black text-emerald-400 leading-snug';
+          el.s3StepLine1.textContent = 'O tubo está igual à sapatilha antiga!';
+          el.s3StepLine2.className = 'text-xs font-bold text-slate-200 leading-snug';
+          el.s3StepLine2.textContent = 'Já não precisas de rodar mais.';
+
+          el.svgFrontG.classList.remove('screw-pulse');
+          el.svgBackG.classList.remove('screw-pulse');
+          el.svgFrontR.setAttribute('fill', '#064e3b');
+          el.svgFrontR.setAttribute('stroke', '#22c55e');
+          el.svgFrontT.setAttribute('fill', '#4ade80');
+          el.svgFrontT.textContent = '✓ OK';
+          el.svgBackR.setAttribute('fill', '#064e3b');
+          el.svgBackR.setAttribute('stroke', '#22c55e');
+          el.svgBackT.setAttribute('fill', '#4ade80');
+          el.svgBackT.textContent = '✓ OK';
+
+          el.btnStep3Next.className = 'w-full min-h-[42px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/25 active:scale-[0.98] transition';
+
+          if (state.lastVoiceState !== 'ok') {
+            state.lastVoiceState = 'ok';
+            state.wrongDirAlert = false;
+            playHappySound();
+            speakPT('Está certinho! Podes ir para o passo acabar.');
+          }
+          return;
+        }
+
+        const leaningFront = diff > 0;
+        const turnDesc = absD > 2.2 ? '1/2 volta (devagar)' : (absD > 1.0 ? '1/4 de volta (12h → 3h)' : '1/8 de volta (um bocadinho)');
+
+        el.stageStatusBox.className = 'px-4 py-1.5 rounded-xl text-center text-xs sm:text-sm font-black shadow-lg border bg-amber-500/95 text-slate-950 border-amber-300';
+        el.stageStatusBox.textContent = leaningFront
+          ? `🟠 INCLINADO PARA A FRENTE (${fmtDeg(absD)})`
+          : `🟠 INCLINADO PARA TRÁS (${fmtDeg(absD)})`;
+
+        el.svgFrontG.classList.add('screw-pulse');
+        el.svgBackG.classList.add('screw-pulse');
+        el.btnStep3Next.className = 'w-full min-h-[42px] rounded-xl bg-slate-800 border border-slate-600 text-slate-200 font-black text-xs shadow active:scale-[0.98] transition';
+
+        if (leaningFront) {
+          el.s3StepLine1.className = 'text-[11px] font-black text-amber-400 leading-snug';
+          el.s3StepLine1.textContent = `1. Desaperta o de trás ${turnDesc}`;
+          el.s3StepLine2.className = 'text-[11px] font-black text-emerald-400 leading-snug';
+          el.s3StepLine2.textContent = `2. Aperta o da frente ${turnDesc}`;
+
+          el.svgFrontR.setAttribute('fill', '#064e3b');
+          el.svgFrontR.setAttribute('stroke', '#22c55e');
+          el.svgFrontT.setAttribute('fill', '#4ade80');
+          el.svgFrontT.textContent = '↻ Apertar';
+
+          el.svgBackR.setAttribute('fill', '#78350f');
+          el.svgBackR.setAttribute('stroke', '#f59e0b');
+          el.svgBackT.setAttribute('fill', '#fbbf24');
+          el.svgBackT.textContent = '↺ Desapertar';
+
+          if (state.lastVoiceState !== 'front') {
+            state.lastVoiceState = 'front';
+            speakPT('Inclinado para a frente. Desaperta o parafuso de trás e aperta o da frente.');
+          }
+        } else {
+          el.s3StepLine1.className = 'text-[11px] font-black text-amber-400 leading-snug';
+          el.s3StepLine1.textContent = `1. Desaperta o da frente ${turnDesc}`;
+          el.s3StepLine2.className = 'text-[11px] font-black text-emerald-400 leading-snug';
+          el.s3StepLine2.textContent = `2. Aperta o de trás ${turnDesc}`;
+
+          el.svgFrontR.setAttribute('fill', '#78350f');
+          el.svgFrontR.setAttribute('stroke', '#f59e0b');
+          el.svgFrontT.setAttribute('fill', '#fbbf24');
+          el.svgFrontT.textContent = '↺ Desapertar';
+
+          el.svgBackR.setAttribute('fill', '#064e3b');
+          el.svgBackR.setAttribute('stroke', '#22c55e');
+          el.svgBackT.setAttribute('fill', '#4ade80');
+          el.svgBackT.textContent = '↻ Apertar';
+
+          if (state.lastVoiceState !== 'back') {
+            state.lastVoiceState = 'back';
+            speakPT('Inclinado para trás. Desaperta o parafuso da frente e aperta o de trás.');
+          }
+        }
+      }
+
+      // =========================================================================
+      // 8. DESENHO NO CANVAS (RESIZEOBSERVER + DPR ATÉ 2)
+      // =========================================================================
+      function resizeCanvas() {
+        try {
+          const rect = el.stageWrap.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const nw = Math.round(rect.width * dpr);
+            const nh = Math.round(rect.height * dpr);
+            if (el.canvas.width !== nw || el.canvas.height !== nh) {
+              el.canvas.width = nw;
+              el.canvas.height = nh;
+              bufferCanvas.width = nw;
+              bufferCanvas.height = nh;
+              if (state.mode === 'train') syncHandlesToTrain();
+            }
+          }
+        } catch {}
+      }
+
+      try {
+        const ro = new ResizeObserver(() => resizeCanvas());
+        ro.observe(el.stageWrap);
+      } catch {
+        window.addEventListener('resize', resizeCanvas);
+      }
+
+      // Passo 1: Nível de bolha
+      function drawBubbleLevel(w, h) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const tilt = getActiveTilt();
+        const ok = Math.abs(tilt) <= 1.5;
+
+        ctx.fillStyle = '#090f1d';
+        ctx.fillRect(0, 0, w, h);
+
+        // Linhas cruzadas subtis
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.lineWidth = 1 * dpr;
+        ctx.beginPath();
+        ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h);
+        ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
+        ctx.stroke();
+
+        const cx = w / 2;
+        const cy = h * 0.44;
+        const r = Math.min(w, h) * 0.28;
+
+        // Aro
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        ctx.lineWidth = 3 * dpr;
+        ctx.strokeStyle = ok ? '#22c55e' : '#334155';
+        ctx.stroke();
+
+        // Alvo central
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.3, 0, Math.PI * 2);
+        ctx.fillStyle = ok ? 'rgba(34, 197, 94, 0.2)' : 'rgba(148, 163, 184, 0.08)';
+        ctx.fill();
+        ctx.lineWidth = 2 * dpr;
+        ctx.strokeStyle = ok ? '#22c55e' : '#475569';
+        ctx.stroke();
+
+        // Bolha
+        const offX = Math.max(-r * 0.7, Math.min(r * 0.7, (tilt / 12) * r * 0.7));
+        ctx.beginPath();
+        ctx.arc(cx + offX, cy, r * 0.19, 0, Math.PI * 2);
+        ctx.fillStyle = ok ? '#22c55e' : '#f59e0b';
+        ctx.fill();
+        ctx.lineWidth = 2.5 * dpr;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        // Texto
+        ctx.textAlign = 'center';
+        ctx.fillStyle = ok ? '#4ade80' : '#fbbf24';
+        ctx.font = `900 ${16 * dpr}px system-ui, sans-serif`;
+        ctx.fillText(ok ? '🟢 Telemóvel direito!' : 'Inclina um bocadinho', cx, cy + r + 30 * dpr);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = `700 ${12 * dpr}px system-ui, sans-serif`;
+        ctx.fillText(`Inclinação: ${fmtDeg(tilt)}`, cx, cy + r + 50 * dpr);
+
+        el.btnStep1Next.className = ok
+          ? 'w-full min-h-[44px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shadow-lg active:scale-[0.98] transition'
+          : 'w-full min-h-[44px] rounded-xl bg-slate-800 border border-slate-600 text-slate-200 font-black text-sm active:scale-[0.98] transition';
+      }
+
+      // Modelo visual realista no Modo Treino
+      function drawTrainScene(tctx, w, h) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        tctx.fillStyle = '#090f1d';
+        tctx.fillRect(0, 0, w, h);
+
+        // Grelha subtil
+        tctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+        tctx.lineWidth = 1;
+        const step = Math.max(24, Math.round(w / 9));
+        for (let x = 0; x < w; x += step) {
+          tctx.beginPath(); tctx.moveTo(x, 0); tctx.lineTo(x, h); tctx.stroke();
+        }
+        for (let y = 0; y < h; y += step) {
+          tctx.beginPath(); tctx.moveTo(0, y); tctx.lineTo(w, y); tctx.stroke();
+        }
+
+        // Chão plano
+        const floorY = h * 0.86;
+        tctx.fillStyle = '#1e293b';
+        tctx.fillRect(0, floorY, w, h - floorY);
+        tctx.strokeStyle = '#475569';
+        tctx.lineWidth = 2 * dpr;
+        tctx.beginPath(); tctx.moveTo(0, floorY); tctx.lineTo(w, floorY); tctx.stroke();
+
+        const bx = w * 0.5;
+        const by = h * 0.74;
+        const tubeLen = h * 0.46;
+        const dir = state.toeSide === 'right' ? 1 : -1;
+        const deg = (state.toeSide === 'right' ? state.trainAngle : -state.trainAngle) + state.trainTilt;
+        const rad = deg * Math.PI / 180;
+
+        // Sapatilha pousada no chão
+        tctx.save();
+        tctx.translate(bx, floorY);
+        tctx.scale(dir, 1);
+
+        // Sola
+        tctx.fillStyle = '#f8fafc';
+        tctx.beginPath();
+        tctx.roundRect(-w * 0.11, -h * 0.04, w * 0.34, h * 0.04, 7 * dpr);
+        tctx.fill();
+
+        // Corpo da sapatilha
+        tctx.fillStyle = state.step === 2 ? '#475569' : '#0284c7';
+        tctx.beginPath();
+        tctx.moveTo(-w * 0.10, -h * 0.036);
+        tctx.lineTo(-w * 0.095, -h * 0.12);
+        tctx.lineTo(w * 0.05, -h * 0.12);
+        tctx.quadraticCurveTo(w * 0.18, -h * 0.09, w * 0.22, -h * 0.036);
+        tctx.closePath();
+        tctx.fill();
+        tctx.strokeStyle = '#cbd5e1';
+        tctx.lineWidth = 1.6 * dpr;
+        tctx.stroke();
+        tctx.restore();
+
+        // Ligação dos 4 parafusos + Tubo reto metálico + Joelho
+        tctx.save();
+        tctx.translate(bx, by);
+        tctx.rotate(rad);
+
+        // Peça dos 4 parafusos no pé
+        tctx.fillStyle = '#64748b';
+        tctx.beginPath();
+        tctx.roundRect(-w * 0.05, -h * 0.025, w * 0.10, h * 0.05, 5 * dpr);
+        tctx.fill();
+
+        // Tubo metálico reto
+        const grad = tctx.createLinearGradient(-w * 0.028, 0, w * 0.028, 0);
+        grad.addColorStop(0, '#475569');
+        grad.addColorStop(0.5, '#e2e8f0');
+        grad.addColorStop(1, '#334155');
+        tctx.fillStyle = grad;
+        tctx.fillRect(-w * 0.026, -tubeLen, w * 0.052, tubeLen);
+
+        // Joelho no topo
+        tctx.fillStyle = '#1e293b';
+        tctx.strokeStyle = '#94a3b8';
+        tctx.lineWidth = 2 * dpr;
+        tctx.beginPath();
+        tctx.roundRect(-w * 0.068, -tubeLen - h * 0.085, w * 0.136, h * 0.10, 9 * dpr);
+        tctx.fill();
+        tctx.stroke();
+
+        // Eixo do joelho
+        tctx.fillStyle = '#38bdf8';
+        tctx.beginPath();
+        tctx.arc(0, -tubeLen - h * 0.035, w * 0.016, 0, Math.PI * 2);
+        tctx.fill();
+        tctx.restore();
+      }
+
+      // Guias, pontos CIMA/BAIXO e Lupa 2.5x
+      function drawGuidesAndLoupe(w, h) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const tx = state.topPt.x * w;
+        const ty = state.topPt.y * h;
+        const bx = state.botPt.x * w;
+        const by = state.botPt.y * h;
+
+        // Linha fantasma verde da sapatilha antiga (Passos 3 e 4)
+        if (state.savedRef && (state.step === 3 || state.step === 4)) {
+          const gDeg = (state.toeSide === 'right' ? state.savedRef.angle : -state.savedRef.angle) + getActiveTilt();
+          const gRad = gDeg * Math.PI / 180;
+          const len = h * 0.58;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(34, 197, 94, 0.75)';
+          ctx.lineWidth = 3 * dpr;
+          ctx.setLineDash([8 * dpr, 5 * dpr]);
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx + Math.sin(gRad) * len, by - Math.cos(gRad) * len);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Linha sobre o tubo
+        const target = state.savedRef ? state.savedRef.angle : 0;
+        const isGreen = (state.step === 3 || state.step === 4) && Math.abs(getTubeLean() - target) <= TOLERANCE;
+        ctx.save();
+        ctx.strokeStyle = isGreen ? '#22c55e' : '#38bdf8';
+        ctx.lineWidth = 4 * dpr;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(bx, by);
+        ctx.stroke();
+        ctx.restore();
+
+        // Pontos CIMA (azul/ciano) e BAIXO (roxo)
+        const drawHandle = (x, y, label, color, active) => {
+          const r = (active ? 24 : 20) * dpr;
+          ctx.save();
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2.5 * dpr;
+          ctx.stroke();
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = `900 ${9 * dpr}px system-ui, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, x, y);
+          ctx.restore();
+        };
+
+        drawHandle(tx, ty, 'CIMA', '#38bdf8', state.dragging === 'top');
+        drawHandle(bx, by, 'BAIXO', '#a855f7', state.dragging === 'bot');
+
+        // Lupa 2.5x enquanto arrasta
+        if (state.dragging) {
+          const pt = state.dragging === 'top' ? { x: tx, y: ty } : { x: bx, y: by };
+          const loupeR = 46 * dpr;
+          const zoom = 2.5;
+          let lx = pt.x;
+          let ly = pt.y - loupeR - 36 * dpr;
+          if (ly - loupeR < 10 * dpr) {
+            ly = pt.y;
+            lx = pt.x < w / 2 ? pt.x + loupeR + 36 * dpr : pt.x - loupeR - 36 * dpr;
+          }
+          lx = Math.max(loupeR + 8 * dpr, Math.min(w - loupeR - 8 * dpr, lx));
+          ly = Math.max(loupeR + 8 * dpr, Math.min(h - loupeR - 8 * dpr, ly));
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(lx, ly, loupeR, 0, Math.PI * 2);
+          ctx.closePath();
+          ctx.clip();
+
+          const srcSize = (loupeR * 2) / zoom;
+          ctx.drawImage(
+            bufferCanvas,
+            pt.x - srcSize / 2, pt.y - srcSize / 2, srcSize, srcSize,
+            lx - loupeR, ly - loupeR, loupeR * 2, loupeR * 2
+          );
+
+          // Mira em cruz
+          ctx.strokeStyle = state.dragging === 'top' ? '#38bdf8' : '#a855f7';
+          ctx.lineWidth = 1.8 * dpr;
+          ctx.beginPath();
+          ctx.moveTo(lx - 14 * dpr, ly); ctx.lineTo(lx + 14 * dpr, ly);
+          ctx.moveTo(lx, ly - 14 * dpr); ctx.lineTo(lx, ly + 14 * dpr);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.save();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 3 * dpr;
+          ctx.beginPath();
+          ctx.arc(lx, ly, loupeR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function drawConfetti(w, h) {
+        if (state.confetti.length === 0) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        for (let i = state.confetti.length - 1; i >= 0; i--) {
+          const p = state.confetti[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.00055;
+          p.rot += p.vrot;
+          p.life -= 0.011;
+          if (p.life <= 0) {
+            state.confetti.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.translate(p.x * w, p.y * h);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size * dpr / 2, -p.size * dpr / 2, p.size * dpr, p.size * dpr * 0.6);
+          ctx.restore();
+        }
+      }
+
+      // Loop principal a 60fps
+      function loop() {
+        if (state.mode === 'train' && Math.abs(state.trainTargetAngle - state.trainAngle) > 0.005) {
+          state.trainAngle += (state.trainTargetAngle - state.trainAngle) * 0.16;
+          if (!state.dragging) syncHandlesToTrain();
+        }
+
+        const w = el.canvas.width;
+        const h = el.canvas.height;
+        if (w > 0 && h > 0) {
+          if (state.step === 1) {
+            drawBubbleLevel(w, h);
+          } else {
+            if (state.mode === 'cam' && state.camActive && el.camVideo.readyState >= 2) {
+              const sw = el.camVideo.videoWidth;
+              const sh = el.camVideo.videoHeight;
+              if (sw > 0 && sh > 0) {
+                const scale = Math.max(w / sw, h / sh);
+                bctx.drawImage(el.camVideo, (w - sw * scale) / 2, (h - sh * scale) / 2, sw * scale, sh * scale);
+              }
+            } else {
+              drawTrainScene(bctx, w, h);
+            }
+            ctx.drawImage(bufferCanvas, 0, 0);
+            drawGuidesAndLoupe(w, h);
+            drawConfetti(w, h);
+
+            const angle = getTubeLean();
+            if (state.step === 2) {
+              el.s2AngleText.textContent = fmtDeg(angle);
+            } else if (state.step === 3) {
+              updateStep3Feedback(angle);
+            } else if (state.step === 4) {
+              const target = state.savedRef ? state.savedRef.angle : 0;
+              const ok = Math.abs(angle - target) <= TOLERANCE;
+              el.s4LiveStatus.textContent = ok ? '🟢 O tubo continua verde!' : '🟠 Atenção: o tubo mexeu um pouco!';
+              el.s4LiveStatus.className = `text-xs font-black truncate ${ok ? 'text-emerald-400' : 'text-amber-400'}`;
+            }
+          }
+        }
+        requestAnimationFrame(loop);
+      }
+
+      // =========================================================================
+      // 9. POINTER EVENTS NO CANVAS
+      // =========================================================================
+      function getNormPos(e) {
+        const rect = el.canvas.getBoundingClientRect();
+        return {
+          x: Math.max(0.05, Math.min(0.95, (e.clientX - rect.left) / Math.max(1, rect.width))),
+          y: Math.max(0.05, Math.min(0.95, (e.clientY - rect.top) / Math.max(1, rect.height)))
+        };
+      }
+
+      el.canvas.addEventListener('pointerdown', (e) => {
+        if (state.step === 1) return;
+        unlockAudio();
+        const p = getNormPos(e);
+        const dTop = Math.hypot(p.x - state.topPt.x, p.y - state.topPt.y);
+        const dBot = Math.hypot(p.x - state.botPt.x, p.y - state.botPt.y);
+        if (dTop < 0.16 || dBot < 0.16) {
+          state.dragging = dTop <= dBot ? 'top' : 'bot';
+          try { el.canvas.setPointerCapture(e.pointerId); } catch {}
+        }
+      });
+
+      el.canvas.addEventListener('pointermove', (e) => {
+        if (!state.dragging) return;
+        const p = getNormPos(e);
+        if (state.dragging === 'top') state.topPt = p;
+        else state.botPt = p;
+      });
+
+      function endDrag(e) {
+        if (state.dragging) {
+          state.dragging = null;
+          try { el.canvas.releasePointerCapture(e.pointerId); } catch {}
+        }
+      }
+      el.canvas.addEventListener('pointerup', endDrag);
+      el.canvas.addEventListener('pointercancel', endDrag);
+
+      // =========================================================================
+      // 10. EVENTOS E NAVEGAÇÃO
+      // =========================================================================
+      function goStep(n) {
+        state.step = n;
+        state.inspectingTube = false;
+        if (n === 3) state.lastVoiceState = '';
+        if (state.mode === 'train') {
+          if (n === 2) {
+            state.trainTargetAngle = state.trainOldAngle;
+            state.trainAngle = state.trainOldAngle;
+          } else if (n === 3 && Math.abs(state.trainTargetAngle - state.trainOldAngle) < 0.05) {
+            state.trainTargetAngle = state.trainOldAngle + 2.0;
+            state.trainAngle = state.trainOldAngle + 2.0;
+          }
+          syncHandlesToTrain();
+        }
+        updateUI();
+        resizeCanvas();
+      }
+
+      el.btnDismissLandscape.addEventListener('click', () => {
+        state.landscapeDismissed = true;
+        checkLandscapeBanner();
+      });
+      window.addEventListener('resize', checkLandscapeBanner);
+
+      el.btnModeTrain.addEventListener('click', activateTrainMode);
+      el.btnModeCam.addEventListener('click', activateCamera);
+      el.btnAudio.addEventListener('click', () => {
+        state.audioOn = !state.audioOn;
+        if (state.audioOn) { unlockAudio(); playBeep(880, 0.06); }
+        updateUI();
+      });
+
+      el.stepTabs.forEach(tab => {
+        tab.addEventListener('click', () => goStep(Number(tab.dataset.step)));
+      });
+
+      // Passo 1
+      el.sliderTilt.addEventListener('input', (e) => {
+        state.trainTilt = parseFloat(e.target.value) || 0;
+      });
+      el.btnAutoStraight.addEventListener('click', () => {
+        state.trainTilt = 0;
+        el.sliderTilt.value = '0';
+        playBeep(960, 0.06);
+      });
+      el.btnRequestSensor.addEventListener('click', async () => {
+        try {
+          const perm = await DeviceOrientationEvent.requestPermission();
+          if (perm === 'granted') {
+            window.addEventListener('deviceorientation', handleOrientation);
+            el.btnRequestSensor.classList.add('hidden');
+            showToast('Sensor de nível ativado!', 'ok');
+          }
+        } catch {}
+      });
+      el.btnToeLeft.addEventListener('click', () => {
+        state.toeSide = 'left';
+        if (state.mode === 'train') syncHandlesToTrain();
+        updateUI();
+      });
+      el.btnToeRight.addEventListener('click', () => {
+        state.toeSide = 'right';
+        if (state.mode === 'train') syncHandlesToTrain();
+        updateUI();
+      });
+      el.btnStep1Next.addEventListener('click', () => {
+        unlockAudio();
+        goStep(2);
+      });
+
+      // Passo 2
+      el.btnSaveOld.addEventListener('click', () => {
+        const ang = getTubeLean();
+        state.savedRef = { angle: ang, toeSide: state.toeSide };
+        persistRef(state.savedRef);
+        state.wrongDirAlert = false;
+        state.lastVoiceState = '';
+        playHappySound();
+        showToast('Posição da sapatilha antiga guardada!', 'ok');
+        goStep(3);
+      });
+      el.btnUseSavedRef.addEventListener('click', () => {
+        if (state.savedRef && state.savedRef.toeSide) state.toeSide = state.savedRef.toeSide;
+        state.wrongDirAlert = false;
+        state.lastVoiceState = '';
+        goStep(3);
+      });
+
+      // Passo 3 — Botões de simulação
+      function simulatePair(deltaDeg) {
+        const target = state.savedRef ? state.savedRef.angle : 0;
+        const beforeErr = Math.abs(state.trainTargetAngle - target);
+        state.trainTargetAngle = Number((state.trainTargetAngle + deltaDeg).toFixed(2));
+        const afterErr = Math.abs(state.trainTargetAngle - target);
+
+        if (afterErr > beforeErr + 0.15) {
+          state.wrongDirAlert = true;
+          playBeep(260, 0.2, 0.12);
+          speakPT('Opa! Rodaste ao contrário, troca o parafuso!');
+        } else {
+          state.wrongDirAlert = false;
+          if (afterErr > TOLERANCE) playBeep(760, 0.06);
+        }
+      }
+
+      // Soltar Trás / Apertar Frente empurra o tubo para trás (-0.65°)
+      el.btnSimLooseBack.addEventListener('click', () => simulatePair(-0.65));
+      // Soltar Frente / Apertar Trás empurra o tubo para a frente (+0.65°)
+      el.btnSimLooseFront.addEventListener('click', () => simulatePair(0.65));
+      el.btnSimNewShoe.addEventListener('click', () => {
+        const target = state.savedRef ? state.savedRef.angle : 0;
+        const offsets = [-2.3, -1.5, 1.6, 2.4];
+        state.trainTargetAngle = target + offsets[Math.floor(Math.random() * offsets.length)];
+        state.wrongDirAlert = false;
+        state.lastVoiceState = '';
+        showToast('Nova sapatilha calçada para praticar!', 'info');
+      });
+      el.btnStep3Next.addEventListener('click', () => goStep(4));
+
+      // Passo 4
+      el.btnInspectTube.addEventListener('click', () => {
+        state.inspectingTube = !state.inspectingTube;
+        updateUI();
+        resizeCanvas();
+      });
+
+      function onCheckChange() {
+        if (el.chk1.checked && el.chk2.checked && el.chk3.checked) {
+          el.s4CheckList.classList.add('hidden');
+          el.s4DoneCard.classList.remove('hidden');
+          launchConfetti();
+          playHappySound();
+          speakPT('Tudo pronto! Já podes dar uns passos devagar para testar.');
+        }
+      }
+      el.chk1.addEventListener('change', onCheckChange);
+      el.chk2.addEventListener('change', onCheckChange);
+      el.chk3.addEventListener('change', onCheckChange);
+
+      el.btnRestart.addEventListener('click', () => {
+        el.chk1.checked = false;
+        el.chk2.checked = false;
+        el.chk3.checked = false;
+        el.s4DoneCard.classList.add('hidden');
+        el.s4CheckList.classList.remove('hidden');
+        state.wrongDirAlert = false;
+        state.lastVoiceState = '';
+        goStep(1);
+      });
+
+      // Inicialização
+      window.addEventListener('load', () => {
+        updateUI();
+        resizeCanvas();
+        syncHandlesToTrain();
+        loop();
+      });
+    })();
+  </script>
+</body>
+</html>
